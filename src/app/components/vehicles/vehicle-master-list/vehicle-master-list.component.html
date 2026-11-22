@@ -5,7 +5,7 @@
       <h2>Vehicle Masters</h2>
       <p class="subtitle">Manage dynamic vehicle categories, equipment models, and sub-models for driver registrations & customer bookings.</p>
     </div>
-    <div>
+    <div class="header-actions">
       <button *ngIf="activeTab === 'TYPES'" class="btn-primary" (click)="openAddTypeModal()">
         + Add Vehicle Type
       </button>
@@ -18,7 +18,7 @@
     </div>
   </div>
 
-  <!-- Controls Bar / Tabs -->
+  <!-- Controls Bar / Tabs & Search -->
   <div class="controls-card">
     <div class="tab-filters">
       <button type="button" class="tab-btn" [class.active]="activeTab === 'TYPES'" (click)="setTab('TYPES')">
@@ -31,6 +31,10 @@
         Sub Models / Equipment ({{ vehicleSubModels.length }})
       </button>
     </div>
+
+    <div class="master-search-box">
+      <input type="text" [(ngModel)]="searchTerm" (input)="onSearchChange()" placeholder="Search in active master..." class="form-control" />
+    </div>
   </div>
 
   <!-- Loading State -->
@@ -41,20 +45,21 @@
 
   <!-- TAB 1: VEHICLE TYPES TABLE -->
   <div *ngIf="!isLoading && activeTab === 'TYPES'" class="table-card">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Icon</th>
-          <th>Name</th>
-          <th>Code</th>
-          <th>Description</th>
-          <th>Order</th>
-          <th>Status</th>
-          <th style="text-align: right;">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let type of vehicleTypes">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Icon</th>
+            <th>Name</th>
+            <th>Code</th>
+            <th>Description</th>
+            <th>Order</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let type of paginatedTypes">
           <td>
             <div class="icon-avatar">
               <img *ngIf="type.iconUrl" [src]="type.iconUrl" (error)="onImgError($event)" class="thumb-img" alt="icon" />
@@ -78,30 +83,54 @@
             <button class="btn-sm btn-danger" (click)="deleteType(type)">Delete</button>
           </td>
         </tr>
-        <tr *ngIf="vehicleTypes.length === 0">
-          <td colspan="7" class="empty-state">No Vehicle Types configured yet.</td>
+        <tr *ngIf="filteredTypes.length === 0">
+          <td colspan="7" class="empty-state">No Vehicle Types found.</td>
         </tr>
       </tbody>
     </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-footer" *ngIf="totalRecords > 0">
+      <div class="pagination-info">
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> records
+      </div>
+      <div class="pagination-actions">
+        <div class="page-size-selector">
+          <label>Rows per page:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+            <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+          </select>
+        </div>
+        <div class="pagination-nav">
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- TAB 2: VEHICLE MODELS TABLE -->
   <div *ngIf="!isLoading && activeTab === 'MODELS'" class="table-card">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Icon</th>
-          <th>Vehicle Type</th>
-          <th>Model Name</th>
-          <th>Code</th>
-          <th>Description</th>
-          <th>Order</th>
-          <th>Status</th>
-          <th style="text-align: right;">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let model of vehicleModels">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Icon</th>
+            <th>Vehicle Type</th>
+            <th>Model Name</th>
+            <th>Code</th>
+            <th>Description</th>
+            <th>Order</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let model of paginatedModels">
           <td>
             <div class="icon-avatar">
               <img *ngIf="model.iconUrl" [src]="model.iconUrl" (error)="onImgError($event)" class="thumb-img" alt="icon" />
@@ -124,31 +153,55 @@
             <button class="btn-sm btn-danger" (click)="deleteModel(model)">Delete</button>
           </td>
         </tr>
-        <tr *ngIf="vehicleModels.length === 0">
-          <td colspan="8" class="empty-state">No Vehicle Models configured yet.</td>
+        <tr *ngIf="filteredModels.length === 0">
+          <td colspan="8" class="empty-state">No Vehicle Models found.</td>
         </tr>
       </tbody>
     </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-footer" *ngIf="totalRecords > 0">
+      <div class="pagination-info">
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> records
+      </div>
+      <div class="pagination-actions">
+        <div class="page-size-selector">
+          <label>Rows per page:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+            <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+          </select>
+        </div>
+        <div class="pagination-nav">
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- TAB 3: SUB MODELS TABLE -->
   <div *ngIf="!isLoading && activeTab === 'SUB_MODELS'" class="table-card">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Icon</th>
-          <th>Vehicle Type</th>
-          <th>Model</th>
-          <th>Sub Model / Equipment</th>
-          <th>Machine Class</th>
-          <th>Horse Power</th>
-          <th>Capacity</th>
-          <th>Status</th>
-          <th style="text-align: right;">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let subModel of vehicleSubModels">
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Icon</th>
+            <th>Vehicle Type</th>
+            <th>Model</th>
+            <th>Sub Model / Equipment</th>
+            <th>Machine Class</th>
+            <th>Horse Power</th>
+            <th>Capacity</th>
+            <th>Status</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let subModel of paginatedSubModels">
           <td>
             <div class="icon-avatar">
               <img *ngIf="subModel.iconUrl" [src]="subModel.iconUrl" (error)="onImgError($event)" class="thumb-img" alt="equipment" />
@@ -172,11 +225,34 @@
             <button class="btn-sm btn-danger" (click)="deleteSubModel(subModel)">Delete</button>
           </td>
         </tr>
-        <tr *ngIf="vehicleSubModels.length === 0">
-          <td colspan="9" class="empty-state">No Sub Models configured yet.</td>
+        <tr *ngIf="filteredSubModels.length === 0">
+          <td colspan="9" class="empty-state">No Sub Models found.</td>
         </tr>
       </tbody>
     </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-footer" *ngIf="totalRecords > 0">
+      <div class="pagination-info">
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> records
+      </div>
+      <div class="pagination-actions">
+        <div class="page-size-selector">
+          <label>Rows per page:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+            <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+          </select>
+        </div>
+        <div class="pagination-nav">
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL FOR ADD/EDIT -->

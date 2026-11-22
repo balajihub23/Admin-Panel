@@ -4,58 +4,142 @@
       <h2>Pricing Configuration Management</h2>
       <p class="subtitle">Set up distinct pricing rules for Heavy Equipment and Ride Hailing products</p>
     </div>
-    <button class="btn-primary" (click)="openCreateModal()">+ Add Pricing Rule</button>
+    <div class="header-actions">
+      <button class="btn-reload" (click)="loadData(true)" [disabled]="isRefreshing" title="Reload pricing rules">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" [class.spinning]="isRefreshing">
+          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+        </svg>
+      </button>
+      <button class="btn-primary" (click)="openCreateModal()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Add Pricing Rule
+      </button>
+    </div>
   </div>
 
-  <div class="table-card">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Product</th>
-          <th>Pricing Model</th>
-          <th>Primary Rates</th>
-          <th>Trans / KM Rate</th>
-          <th>Min Charge</th>
-          <th>Operator / Booking Fee</th>
-          <th>Tax / Discount</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let pr of displayedPricings">
-          <td><strong>{{ getProductName(pr.productId) }}</strong></td>
-          <td>
-            <span class="badge" [class.badge-jcb]="getProductType(pr.productId) === 'Heavy Equipment'" [class.badge-ride]="getProductType(pr.productId) !== 'Heavy Equipment'">
-              {{ getProductType(pr.productId) }}
-            </span>
-          </td>
-          <td>
-            <span *ngIf="getProductType(pr.productId) === 'Heavy Equipment'">
-              ₹{{ pr.perHourPrice }}/hr <span *ngIf="pr.dailyRate">&bull; ₹{{ pr.dailyRate }}/day</span>
-            </span>
-            <span *ngIf="getProductType(pr.productId) !== 'Heavy Equipment'">
-              Base: ₹{{ pr.basePrice }} &bull; ₹{{ pr.perMinutePrice }}/min
-            </span>
-          </td>
-          <td>₹{{ pr.perKmPrice }} / km</td>
-          <td>
-            <span *ngIf="getProductType(pr.productId) === 'Heavy Equipment'">{{ pr.minimumHours }} hrs min</span>
-            <span *ngIf="getProductType(pr.productId) !== 'Heavy Equipment'">₹{{ pr.minimumFare }} min fare</span>
-          </td>
-          <td>
-            <span *ngIf="getProductType(pr.productId) === 'Heavy Equipment'">₹{{ pr.operatorCharge }} (Operator)</span>
-            <span *ngIf="getProductType(pr.productId) !== 'Heavy Equipment'">₹{{ pr.bookingFee }} (Booking Fee)</span>
-          </td>
-          <td>{{ pr.taxPercentage }}% Tax <span *ngIf="pr.discount">(-₹{{ pr.discount }})</span></td>
-          <td>
-            <button class="btn-sm btn-outline" (click)="openEditModal(pr)">Edit Pricing</button>
-          </td>
-        </tr>
-        <tr *ngIf="pricings.length === 0">
-          <td colspan="8" class="empty-state">No pricing configurations established yet.</td>
-        </tr>
-      </tbody>
-    </table>
+  <!-- Filter & Search Toolbar -->
+  <div class="filter-toolbar card">
+    <div class="search-input-wrapper">
+      <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input 
+        type="text" 
+        [(ngModel)]="searchTerm" 
+        (input)="applyFilter()" 
+        placeholder="Search product name, category, pricing model..." 
+        class="search-input" />
+    </div>
+
+    <div class="filter-group">
+      <label>Product Type:</label>
+      <div class="pill-group">
+        <button [class.active]="filterType === 'ALL'" (click)="filterType = 'ALL'; applyFilter()">All</button>
+        <button [class.active]="filterType === 'HEAVY_EQUIPMENT'" (click)="filterType = 'HEAVY_EQUIPMENT'; applyFilter()">Heavy Equipment</button>
+        <button [class.active]="filterType === 'RIDE'" (click)="filterType = 'RIDE'; applyFilter()">Ride</button>
+      </div>
+    </div>
+
+    <button 
+      class="clear-filters-btn" 
+      *ngIf="searchTerm.trim() || filterType !== 'ALL' || filterProductId" 
+      (click)="resetFilters()">
+      ✕ Clear Filters
+    </button>
+  </div>
+
+  <!-- Table Card -->
+  <div class="table-card card">
+    <!-- Loading State -->
+    <div *ngIf="isLoading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading pricing configurations...</p>
+    </div>
+
+    <div class="table-responsive" *ngIf="!isLoading">
+      <table class="data-table" *ngIf="paginatedPricings.length > 0; else noData">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Pricing Model</th>
+            <th>Primary Rates</th>
+            <th>Trans / KM Rate</th>
+            <th>Min Charge</th>
+            <th>Operator / Booking Fee</th>
+            <th>Tax / Discount</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let pr of paginatedPricings">
+            <td><strong>{{ getProductName(pr.productId) }}</strong></td>
+            <td>
+              <span class="badge" [class.badge-jcb]="getProductType(pr.productId) === 'Heavy Equipment'" [class.badge-ride]="getProductType(pr.productId) !== 'Heavy Equipment'">
+                {{ getProductType(pr.productId) }}
+              </span>
+            </td>
+            <td>
+              <span *ngIf="getProductType(pr.productId) === 'Heavy Equipment'">
+                ₹{{ pr.perHourPrice }}/hr <span *ngIf="pr.dailyRate" class="text-muted">&bull; ₹{{ pr.dailyRate }}/day</span>
+              </span>
+              <span *ngIf="getProductType(pr.productId) !== 'Heavy Equipment'">
+                Base: ₹{{ pr.basePrice }} <span class="text-muted">&bull; ₹{{ pr.perMinutePrice }}/min</span>
+              </span>
+            </td>
+            <td><strong>₹{{ pr.perKmPrice }}</strong> / km</td>
+            <td>
+              <span *ngIf="getProductType(pr.productId) === 'Heavy Equipment'">{{ pr.minimumHours }} hrs min</span>
+              <span *ngIf="getProductType(pr.productId) !== 'Heavy Equipment'">₹{{ pr.minimumFare }} min fare</span>
+            </td>
+            <td>
+              <span *ngIf="getProductType(pr.productId) === 'Heavy Equipment'">₹{{ pr.operatorCharge }} (Operator)</span>
+              <span *ngIf="getProductType(pr.productId) !== 'Heavy Equipment'">₹{{ pr.bookingFee }} (Booking Fee)</span>
+            </td>
+            <td>{{ pr.taxPercentage }}% Tax <span *ngIf="pr.discount" class="text-discount">(-₹{{ pr.discount }})</span></td>
+            <td class="text-right">
+              <button class="btn-sm btn-outline" (click)="openEditModal(pr)">Edit Pricing</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ng-template #noData>
+        <div class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.5">
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+          </svg>
+          <p>No pricing configurations match your search criteria.</p>
+          <button class="btn-primary" (click)="openCreateModal()">+ Add Pricing Rule</button>
+        </div>
+      </ng-template>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-footer" *ngIf="totalRecords > 0 && !isLoading">
+      <div class="pagination-info">
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> pricing rules
+      </div>
+      <div class="pagination-actions">
+        <div class="page-size-selector">
+          <label>Rows per page:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+            <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+          </select>
+        </div>
+        <div class="pagination-nav">
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 

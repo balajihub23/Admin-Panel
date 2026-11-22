@@ -143,7 +143,7 @@
             </tr>
 
             <ng-container *ngIf="!isLoadingTransactions">
-              <tr *ngFor="let tx of filteredTransactions">
+              <tr *ngFor="let tx of paginatedTransactions">
                 <td class="font-bold text-dark">{{ tx.transactionId }}</td>
                 <td class="font-semibold text-primary">#{{ tx.bookingNumber || ('BK-' + tx.bookingId) }}</td>
                 <td>
@@ -165,12 +165,85 @@
                   </span>
                 </td>
                 <td class="actions-col">
-                  <select class="status-select-inline" [ngModel]="tx.paymentStatus" (change)="onChangePaymentStatus(tx, $any($event.target).value)">
-                    <option value="PAID">Mark Completed / Paid</option>
-                    <option value="PROCESSING">Mark In Progress</option>
-                    <option value="PENDING">Mark Pending</option>
-                    <option value="FAILED">Mark Failed</option>
-                  </select>
+                  <!-- Custom Designed Status Dropdown Menu -->
+                  <div class="custom-status-dropdown" (click)="$event.stopPropagation()">
+                    <button 
+                      type="button" 
+                      class="status-menu-btn" 
+                      [class.open]="activeDropdownTxId === tx.transactionId"
+                      (click)="toggleStatusDropdown(tx.transactionId, $event)"
+                      title="Click to update status">
+                      <span class="status-indicator-dot" [ngClass]="getStatusDotClass(tx.paymentStatus)"></span>
+                      <span class="status-btn-text">Mark: {{ getStatusActionLabel(tx.paymentStatus) }}</span>
+                      <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </button>
+
+                    <div class="status-menu-popup" *ngIf="activeDropdownTxId === tx.transactionId">
+                      <div class="status-menu-header">Update Payment Status</div>
+                      
+                      <button 
+                        type="button" 
+                        class="status-menu-item" 
+                        [class.active]="tx.paymentStatus === 'PAID'" 
+                        (click)="selectStatus(tx, 'PAID')">
+                        <span class="status-indicator-dot dot-paid"></span>
+                        <div class="status-item-info">
+                          <span class="item-title">Mark Completed / Paid</span>
+                          <span class="item-desc">Settled & confirmed</span>
+                        </div>
+                        <svg *ngIf="tx.paymentStatus === 'PAID'" class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </button>
+
+                      <button 
+                        type="button" 
+                        class="status-menu-item" 
+                        [class.active]="tx.paymentStatus === 'PROCESSING' || tx.paymentStatus === 'IN_PROGRESS'" 
+                        (click)="selectStatus(tx, 'PROCESSING')">
+                        <span class="status-indicator-dot dot-processing"></span>
+                        <div class="status-item-info">
+                          <span class="item-title">Mark In Progress</span>
+                          <span class="item-desc">Processing transaction</span>
+                        </div>
+                        <svg *ngIf="tx.paymentStatus === 'PROCESSING' || tx.paymentStatus === 'IN_PROGRESS'" class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </button>
+
+                      <button 
+                        type="button" 
+                        class="status-menu-item" 
+                        [class.active]="tx.paymentStatus === 'PENDING'" 
+                        (click)="selectStatus(tx, 'PENDING')">
+                        <span class="status-indicator-dot dot-pending"></span>
+                        <div class="status-item-info">
+                          <span class="item-title">Mark Pending</span>
+                          <span class="item-desc">Awaiting gateway capture</span>
+                        </div>
+                        <svg *ngIf="tx.paymentStatus === 'PENDING'" class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </button>
+
+                      <button 
+                        type="button" 
+                        class="status-menu-item item-danger" 
+                        [class.active]="tx.paymentStatus === 'FAILED'" 
+                        (click)="selectStatus(tx, 'FAILED')">
+                        <span class="status-indicator-dot dot-failed"></span>
+                        <div class="status-item-info">
+                          <span class="item-title">Mark Failed</span>
+                          <span class="item-desc">Declined or payment error</span>
+                        </div>
+                        <svg *ngIf="tx.paymentStatus === 'FAILED'" class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
                 </td>
               </tr>
 
@@ -184,8 +257,25 @@
         </table>
       </div>
 
-      <div class="pagination-footer">
-        <div class="total-records">Total Billing Statements: <span class="font-bold">{{ filteredTransactions.length }}</span></div>
+      <div class="pagination-footer" *ngIf="totalTxRecords > 0">
+        <div class="pagination-info">
+          Showing <span>{{ startTxIndex }}</span> to <span>{{ endTxIndex }}</span> of <span>{{ totalTxRecords }}</span> billing statements
+        </div>
+        <div class="pagination-actions">
+          <div class="page-size-selector">
+            <label>Rows per page:</label>
+            <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+              <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+            </select>
+          </div>
+          <div class="pagination-nav">
+            <button class="page-btn" [disabled]="currentPage === 1" (click)="setTxPage(1)" title="First Page">«</button>
+            <button class="page-btn" [disabled]="currentPage === 1" (click)="setTxPage(currentPage - 1)" title="Previous Page">‹</button>
+            <span class="page-badge">Page {{ currentPage }} of {{ totalTxPages }}</span>
+            <button class="page-btn" [disabled]="currentPage === totalTxPages" (click)="setTxPage(currentPage + 1)" title="Next Page">›</button>
+            <button class="page-btn" [disabled]="currentPage === totalTxPages" (click)="setTxPage(totalTxPages)" title="Last Page">»</button>
+          </div>
+        </div>
       </div>
     </div>
   }
@@ -294,7 +384,7 @@
             </tr>
 
             <ng-container *ngIf="!isLoadingPayouts">
-              <tr *ngFor="let p of filteredPayouts">
+              <tr *ngFor="let p of paginatedPayouts">
                 <td class="font-bold text-primary">{{ p.referenceNumber || ('WD-' + p.id) }}</td>
                 <td>
                   <div class="user-cell">
@@ -340,8 +430,25 @@
         </table>
       </div>
 
-      <div class="pagination-footer">
-        <div class="total-records">Total Payout Requests: <span class="font-bold">{{ filteredPayouts.length }}</span></div>
+      <div class="pagination-footer" *ngIf="totalPayoutRecords > 0">
+        <div class="pagination-info">
+          Showing <span>{{ startPayoutIndex }}</span> to <span>{{ endPayoutIndex }}</span> of <span>{{ totalPayoutRecords }}</span> payout requests
+        </div>
+        <div class="pagination-actions">
+          <div class="page-size-selector">
+            <label>Rows per page:</label>
+            <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+              <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+            </select>
+          </div>
+          <div class="pagination-nav">
+            <button class="page-btn" [disabled]="payoutCurrentPage === 1" (click)="setPayoutPage(1)" title="First Page">«</button>
+            <button class="page-btn" [disabled]="payoutCurrentPage === 1" (click)="setPayoutPage(payoutCurrentPage - 1)" title="Previous Page">‹</button>
+            <span class="page-badge">Page {{ payoutCurrentPage }} of {{ totalPayoutPages }}</span>
+            <button class="page-btn" [disabled]="payoutCurrentPage === totalPayoutPages" (click)="setPayoutPage(payoutCurrentPage + 1)" title="Next Page">›</button>
+            <button class="page-btn" [disabled]="payoutCurrentPage === totalPayoutPages" (click)="setPayoutPage(totalPayoutPages)" title="Last Page">»</button>
+          </div>
+        </div>
       </div>
     </div>
   }

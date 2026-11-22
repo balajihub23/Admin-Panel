@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -17,6 +17,15 @@ export class PaymentListComponent implements OnInit {
   private payoutService = inject(PayoutService);
 
   activeTab: 'CLIENT_PAYMENTS' | 'DRIVER_PAYOUTS' = 'CLIENT_PAYMENTS';
+
+  // Active status action dropdown tracker
+  activeDropdownTxId: string | null = null;
+
+  // Pagination Common
+  pageSize: number = 5;
+  pageSizeOptions: number[] = [5, 10, 15, 20];
+  currentPage: number = 1;
+  payoutCurrentPage: number = 1;
 
   // Client Transactions State
   transactions: any[] = [];
@@ -48,6 +57,41 @@ export class PaymentListComponent implements OnInit {
   isSubmittingPayout: boolean = false;
 
   private pendingRequestsCount: number = 0;
+
+  @HostListener('document:click')
+  onDocumentClick(): void {
+    this.activeDropdownTxId = null;
+  }
+
+  toggleStatusDropdown(txId: string, event?: Event): void {
+    if (event) {
+      event.stopPropagation();
+    }
+    this.activeDropdownTxId = this.activeDropdownTxId === txId ? null : txId;
+  }
+
+  getStatusActionLabel(status: string): string {
+    const s = (status || '').toUpperCase();
+    if (s === 'PAID' || s === 'SETTLED' || s === 'COMPLETED') return 'Completed';
+    if (s === 'PROCESSING' || s === 'IN_PROGRESS') return 'In Progress';
+    if (s === 'FAILED') return 'Failed';
+    return 'Pending';
+  }
+
+  getStatusDotClass(status: string): string {
+    const s = (status || '').toUpperCase();
+    if (s === 'PAID' || s === 'SETTLED' || s === 'COMPLETED') return 'dot-paid';
+    if (s === 'PROCESSING' || s === 'IN_PROGRESS') return 'dot-processing';
+    if (s === 'FAILED') return 'dot-failed';
+    return 'dot-pending';
+  }
+
+  selectStatus(tx: any, newStatus: string): void {
+    this.activeDropdownTxId = null;
+    if (tx.paymentStatus !== newStatus) {
+      this.onChangePaymentStatus(tx, newStatus);
+    }
+  }
 
   ngOnInit(): void {
     this.loadTransactions();
@@ -161,6 +205,7 @@ export class PaymentListComponent implements OnInit {
     }
 
     this.filteredTransactions = list;
+    this.currentPage = 1;
   }
 
   applyPayoutFilters(): void {
@@ -188,6 +233,70 @@ export class PaymentListComponent implements OnInit {
     }
 
     this.filteredPayouts = list;
+    this.payoutCurrentPage = 1;
+  }
+
+  // --- Transactions Pagination ---
+  get totalTxRecords(): number {
+    return this.filteredTransactions.length;
+  }
+
+  get totalTxPages(): number {
+    return Math.max(1, Math.ceil(this.totalTxRecords / this.pageSize));
+  }
+
+  get paginatedTransactions(): any[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredTransactions.slice(start, start + this.pageSize);
+  }
+
+  get startTxIndex(): number {
+    if (this.totalTxRecords === 0) return 0;
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get endTxIndex(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalTxRecords);
+  }
+
+  setTxPage(page: number): void {
+    if (page >= 1 && page <= this.totalTxPages) {
+      this.currentPage = page;
+    }
+  }
+
+  // --- Payouts Pagination ---
+  get totalPayoutRecords(): number {
+    return this.filteredPayouts.length;
+  }
+
+  get totalPayoutPages(): number {
+    return Math.max(1, Math.ceil(this.totalPayoutRecords / this.pageSize));
+  }
+
+  get paginatedPayouts(): DriverWithdrawal[] {
+    const start = (this.payoutCurrentPage - 1) * this.pageSize;
+    return this.filteredPayouts.slice(start, start + this.pageSize);
+  }
+
+  get startPayoutIndex(): number {
+    if (this.totalPayoutRecords === 0) return 0;
+    return (this.payoutCurrentPage - 1) * this.pageSize + 1;
+  }
+
+  get endPayoutIndex(): number {
+    return Math.min(this.payoutCurrentPage * this.pageSize, this.totalPayoutRecords);
+  }
+
+  setPayoutPage(page: number): void {
+    if (page >= 1 && page <= this.totalPayoutPages) {
+      this.payoutCurrentPage = page;
+    }
+  }
+
+  onPageSizeChange(): void {
+    this.currentPage = 1;
+    this.payoutCurrentPage = 1;
   }
 
   resetFilters(): void {

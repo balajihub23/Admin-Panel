@@ -61,6 +61,24 @@
       }
     }
   }
+
+  .master-search-box {
+    min-width: 240px;
+
+    .form-control {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 13px;
+      box-sizing: border-box;
+
+      &:focus {
+        outline: none;
+        border-color: #2563eb;
+      }
+    }
+  }
 }
 
 .loading-state {

@@ -12,6 +12,16 @@
   box-shadow: var(--shadow-sm);
   flex-shrink: 0;
 
+  .dropdown-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 990;
+    background: transparent;
+  }
+
   .topbar-left {
     display: flex;
     align-items: center;
@@ -226,6 +236,21 @@
         }
       }
     }
+
+    .empty-notifs {
+      padding: 32px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #94A3B8;
+      gap: 8px;
+
+      p {
+        font-size: 13px;
+        margin: 0;
+      }
+    }
   }
 }
 
@@ -326,5 +351,75 @@
         transform: translateX(2px);
       }
     }
+  }
+}
+
+/* Mobile & Tablet Topbar Responsiveness */
+@media (max-width: 768px) {
+  .topbar-container {
+    padding: 0 14px;
+    height: 60px;
+
+    .topbar-left {
+      gap: 10px;
+
+      .page-title {
+        font-size: 16px;
+      }
+    }
+
+    .topbar-right {
+      gap: 10px;
+
+      .search-box {
+        width: 130px;
+
+        .search-input {
+          padding-left: 32px;
+          font-size: 12px;
+        }
+
+        .search-icon {
+          left: 8px;
+        }
+      }
+
+      .profile-info-text {
+        display: none;
+      }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-container .topbar-right .search-box {
+    display: none;
+  }
+}
+
+/* Mobile Dropdown Fixed Alignment */
+@media (max-width: 600px) {
+  .notification-wrapper .notification-dropdown {
+    position: fixed !important;
+    top: 66px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 12px 30px -4px rgba(15, 23, 42, 0.25), 0 4px 12px -2px rgba(15, 23, 42, 0.15) !important;
+    box-sizing: border-box !important;
+  }
+
+  .profile-wrapper .profile-dropdown {
+    position: fixed !important;
+    top: 66px !important;
+    right: 12px !important;
+    left: auto !important;
+    width: 220px !important;
+    max-width: calc(100vw - 24px) !important;
+    border-radius: 14px !important;
+    box-shadow: 0 12px 30px -4px rgba(15, 23, 42, 0.25), 0 4px 12px -2px rgba(15, 23, 42, 0.15) !important;
+    box-sizing: border-box !important;
   }
 }

@@ -138,29 +138,25 @@
         </tbody>
       </table>
 
-      <!-- Bottom Pagination Bar -->
-      <div class="pagination-bar">
-        <div class="total-badge">
-          Total : <strong>{{ filteredPartners().length }}</strong>
+      <!-- Bottom Pagination Footer (Standardized) -->
+      <div class="pagination-footer" *ngIf="totalRecords > 0">
+        <div class="pagination-info">
+          Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> partners
         </div>
-
-        <div class="pagination-controls">
-          <button class="page-nav-btn" [disabled]="currentPage === 1" (click)="previousPage()">
-            &larr; Previous
-          </button>
-
-          <div class="page-numbers">
-            <button *ngFor="let page of pagesList()"
-                    class="page-num-btn"
-                    [class.active]="currentPage === page"
-                    (click)="goToPage(page)">
-              {{ page }}
-            </button>
+        <div class="pagination-actions">
+          <div class="page-size-selector">
+            <label>Rows per page:</label>
+            <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+              <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+            </select>
           </div>
-
-          <button class="page-nav-btn" [disabled]="currentPage === totalPages" (click)="nextPage()">
-            Next &rarr;
-          </button>
+          <div class="pagination-nav">
+            <button class="page-btn" [disabled]="currentPage === 1" (click)="goToPage(1)" title="First Page">«</button>
+            <button class="page-btn" [disabled]="currentPage === 1" (click)="previousPage()" title="Previous Page">‹</button>
+            <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
+            <button class="page-btn" [disabled]="currentPage === totalPages" (click)="nextPage()" title="Next Page">›</button>
+            <button class="page-btn" [disabled]="currentPage === totalPages" (click)="goToPage(totalPages)" title="Last Page">»</button>
+          </div>
         </div>
       </div>
     </div>

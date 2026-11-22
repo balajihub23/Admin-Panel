@@ -42,7 +42,19 @@ export class VehicleService {
   private http = inject(HttpClient);
   private readonly baseUrl = environment.serverApi;
 
-  private vehiclesSubject = new BehaviorSubject<AdminVehicle[]>([]);
+  private loadInitialVehicles(): AdminVehicle[] {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('admin_vehicles_list') || localStorage.getItem('rentron_shared_vehicles');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.warn('Could not parse cached vehicles:', e);
+      }
+    }
+    return [];
+  }
+
+  private vehiclesSubject = new BehaviorSubject<AdminVehicle[]>(this.loadInitialVehicles());
 
   getVehicles(): Observable<AdminVehicle[]> {
     this.http.get<any>(`${this.baseUrl}/api/v1/vehicles`).subscribe({

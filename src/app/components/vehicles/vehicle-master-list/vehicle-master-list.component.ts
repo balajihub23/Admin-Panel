@@ -17,6 +17,12 @@ export class VehicleMasterListComponent implements OnInit {
 
   activeTab: 'TYPES' | 'MODELS' | 'SUB_MODELS' = 'TYPES';
   isLoading: boolean = false;
+  searchTerm: string = '';
+
+  // Pagination State
+  currentPage: number = 1;
+  pageSize: number = 5;
+  pageSizeOptions: number[] = [5, 10, 15, 20];
 
   // Master Lists
   vehicleTypes: VehicleType[] = [];
@@ -85,6 +91,91 @@ export class VehicleMasterListComponent implements OnInit {
 
   setTab(tab: 'TYPES' | 'MODELS' | 'SUB_MODELS'): void {
     this.activeTab = tab;
+    this.currentPage = 1;
+  }
+
+  // --- Filtering & Pagination Helpers ---
+  get filteredTypes(): VehicleType[] {
+    const term = (this.searchTerm || '').toLowerCase().trim();
+    if (!term) return this.vehicleTypes;
+    return this.vehicleTypes.filter(t =>
+      (t.name && t.name.toLowerCase().includes(term)) ||
+      (t.code && t.code.toLowerCase().includes(term)) ||
+      (t.description && t.description.toLowerCase().includes(term))
+    );
+  }
+
+  get filteredModels(): VehicleModel[] {
+    const term = (this.searchTerm || '').toLowerCase().trim();
+    if (!term) return this.vehicleModels;
+    return this.vehicleModels.filter(m =>
+      (m.name && m.name.toLowerCase().includes(term)) ||
+      (m.code && m.code.toLowerCase().includes(term)) ||
+      (m.vehicleTypeName && m.vehicleTypeName.toLowerCase().includes(term))
+    );
+  }
+
+  get filteredSubModels(): VehicleSubModel[] {
+    const term = (this.searchTerm || '').toLowerCase().trim();
+    if (!term) return this.vehicleSubModels;
+    return this.vehicleSubModels.filter(s =>
+      (s.name && s.name.toLowerCase().includes(term)) ||
+      (s.code && s.code.toLowerCase().includes(term)) ||
+      (s.manufacturer && s.manufacturer.toLowerCase().includes(term)) ||
+      (s.vehicleModelName && s.vehicleModelName.toLowerCase().includes(term))
+    );
+  }
+
+  get currentActiveList(): any[] {
+    if (this.activeTab === 'TYPES') return this.filteredTypes;
+    if (this.activeTab === 'MODELS') return this.filteredModels;
+    return this.filteredSubModels;
+  }
+
+  get totalRecords(): number {
+    return this.currentActiveList.length;
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
+  }
+
+  get paginatedTypes(): VehicleType[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredTypes.slice(start, start + this.pageSize);
+  }
+
+  get paginatedModels(): VehicleModel[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredModels.slice(start, start + this.pageSize);
+  }
+
+  get paginatedSubModels(): VehicleSubModel[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredSubModels.slice(start, start + this.pageSize);
+  }
+
+  get startRecordIndex(): number {
+    if (this.totalRecords === 0) return 0;
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get endRecordIndex(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalRecords);
+  }
+
+  setPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+    }
+  }
+
+  onPageSizeChange(): void {
+    this.currentPage = 1;
+  }
+
+  onSearchChange(): void {
+    this.currentPage = 1;
   }
 
   // --- TYPE MODAL & ACTIONS ---

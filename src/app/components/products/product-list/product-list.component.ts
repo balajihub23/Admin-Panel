@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { ProductService, Product } from '../../../shared/services/product.service';
 import { PricingService, Pricing } from '../../../shared/services/pricing.service';
 import { environment } from '../../../../environments/environment';
-
 import { ToastService } from '../../../shared/services/toast.service';
 
 @Component({
@@ -20,28 +19,122 @@ export class ProductListComponent implements OnInit {
   private toastService = inject(ToastService);
 
   products: Product[] = [];
+  filteredProducts: Product[] = [];
+  isLoading = false;
+
+  // Filter & Search state
+  searchTerm: string = '';
+  filterType: string = 'ALL'; // ALL, HEAVY_EQUIPMENT, RIDE
+  filterStatus: string = 'ALL'; // ALL, ACTIVE, INACTIVE
+
+  // Pagination state
+  currentPage: number = 1;
+  pageSize: number = 5;
+  pageSizeOptions: number[] = [5, 10, 15, 20];
+
+  // Modals state
   showModal = false;
   editingProduct: Product = this.initProduct();
   productImages: string[] = [];
+  selectedRawFiles: File[] = [];
 
   // Inline Pricing Configuration Popup Modal
   showPricingModal = false;
   selectedProductForPricing: Product | null = null;
   editingPricing: Pricing = this.initPricing();
 
+  isSaving = false;
+  isSavingPricing = false;
+
+  // Broken image tracker
+  private failedImages = new Set<string>();
+
   ngOnInit(): void {
     this.loadProducts();
   }
 
-  loadProducts(): void {
-    this.productService.getProducts().subscribe({
+  loadProducts(forceRefresh: boolean = false): void {
+    this.isLoading = true;
+    this.productService.getProducts(forceRefresh).subscribe({
       next: (res) => {
+        this.isLoading = false;
         if (res.success) {
           this.products = res.data || [];
+          this.applyFilters();
         }
       },
-      error: (err) => console.error('Error loading products', err)
+      error: (err) => {
+        this.isLoading = false;
+        console.error('Error loading products', err);
+      }
     });
+  }
+
+  applyFilters(): void {
+    const term = (this.searchTerm || '').toLowerCase().trim();
+
+    this.filteredProducts = this.products.filter(p => {
+      // Type filter
+      if (this.filterType !== 'ALL') {
+        const type = (p.productType || '').toUpperCase();
+        if (this.filterType === 'HEAVY_EQUIPMENT' && !['HEAVY_EQUIPMENT', 'JCB', 'EXCAVATOR', 'CRANE'].includes(type)) {
+          return false;
+        }
+        if (this.filterType === 'RIDE' && type !== 'RIDE') {
+          return false;
+        }
+      }
+
+      // Status filter
+      if (this.filterStatus === 'ACTIVE' && !p.active) return false;
+      if (this.filterStatus === 'INACTIVE' && p.active) return false;
+
+      // Search term (name, code, category, description)
+      if (term) {
+        const nameMatch = (p.name || '').toLowerCase().includes(term);
+        const codeMatch = (p.code || '').toLowerCase().includes(term);
+        const catMatch = (p.category || '').toLowerCase().includes(term);
+        const descMatch = (p.description || '').toLowerCase().includes(term);
+        if (!nameMatch && !codeMatch && !catMatch && !descMatch) return false;
+      }
+
+      return true;
+    });
+
+    this.currentPage = 1;
+  }
+
+  // --- Pagination helpers ---
+  get totalRecords(): number {
+    return this.filteredProducts.length;
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
+  }
+
+  get paginatedProducts(): Product[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredProducts.slice(start, start + this.pageSize);
+  }
+
+  get startRecordIndex(): number {
+    if (this.totalRecords === 0) return 0;
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get endRecordIndex(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalRecords);
+  }
+
+  setPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+    }
+  }
+
+  onPageSizeChange(): void {
+    this.currentPage = 1;
   }
 
   initProduct(): Product {
@@ -81,10 +174,8 @@ export class ProductListComponent implements OnInit {
     };
   }
 
-  selectedRawFiles: File[] = [];
-
-  // --- Image Upload Handlers ---
-  getImageUrl(url: string): string {
+  // --- Image URL and Error Handling ---
+  getImageUrl(url?: string): string {
     if (!url) return '';
     if (url.startsWith('data:') || url.startsWith('http://') || url.startsWith('https://')) {
       return url;
@@ -92,21 +183,31 @@ export class ProductListComponent implements OnInit {
     return `${environment.serverApi}${url}`;
   }
 
-  getProductImageList(imageUrlStr?: string): string[] {
-    if (!imageUrlStr) return [];
+  getPrimaryImage(p: Product): string | null {
+    if (!p.imageUrl) return null;
+    const key = `prod_${p.id}_${p.imageUrl}`;
+    if (this.failedImages.has(key)) return null;
+
     try {
-      const trimmed = imageUrlStr.trim();
-      let list: string[] = [];
+      const trimmed = p.imageUrl.trim();
+      let first = '';
       if (trimmed.startsWith('[')) {
-        list = JSON.parse(trimmed);
+        const arr = JSON.parse(trimmed);
+        first = arr.length > 0 ? arr[0] : '';
       } else if (trimmed.includes(',') && !trimmed.startsWith('data:')) {
-        list = trimmed.split(',').map(s => s.trim()).filter(s => s.length > 0);
+        first = trimmed.split(',')[0].trim();
       } else {
-        list = [trimmed];
+        first = trimmed;
       }
-      return list.map(img => this.getImageUrl(img));
+      return first ? this.getImageUrl(first) : null;
     } catch {
-      return [this.getImageUrl(imageUrlStr)];
+      return this.getImageUrl(p.imageUrl);
+    }
+  }
+
+  handleImageError(p: Product): void {
+    if (p.imageUrl) {
+      this.failedImages.add(`prod_${p.id}_${p.imageUrl}`);
     }
   }
 
@@ -144,21 +245,29 @@ export class ProductListComponent implements OnInit {
 
   openEditModal(product: Product): void {
     this.editingProduct = { ...product };
-    this.productImages = this.getProductImageList(product.imageUrl);
+    this.productImages = [];
     this.selectedRawFiles = [];
+
+    if (product.imageUrl) {
+      try {
+        const trimmed = product.imageUrl.trim();
+        if (trimmed.startsWith('[')) {
+          this.productImages = JSON.parse(trimmed).map((img: string) => this.getImageUrl(img));
+        } else if (trimmed.includes(',') && !trimmed.startsWith('data:')) {
+          this.productImages = trimmed.split(',').map(s => this.getImageUrl(s.trim()));
+        } else {
+          this.productImages = [this.getImageUrl(trimmed)];
+        }
+      } catch {
+        this.productImages = [this.getImageUrl(product.imageUrl)];
+      }
+    }
     this.showModal = true;
   }
 
   closeModal(): void {
     this.showModal = false;
   }
-
-  isSaving = false;
-  isSavingPricing = false;
-
-  toastMessage: string | null = null;
-  toastType: 'success' | 'error' = 'success';
-  private toastTimeout: any;
 
   showToast(message: string, type: 'success' | 'error' = 'success'): void {
     this.toastService.show(message, type);
@@ -182,20 +291,20 @@ export class ProductListComponent implements OnInit {
                 this.isSaving = false;
                 this.showToast('✓ Product and images saved successfully!', 'success');
                 this.closeModal();
-                this.loadProducts();
+                this.loadProducts(true);
               },
               error: (err) => {
                 this.isSaving = false;
                 this.showToast('Product saved, but image upload failed: ' + (err.error?.message || err.message), 'error');
                 this.closeModal();
-                this.loadProducts();
+                this.loadProducts(true);
               }
             });
           } else {
             this.isSaving = false;
             this.showToast('✓ Product saved successfully!', 'success');
             this.closeModal();
-            this.loadProducts();
+            this.loadProducts(true);
           }
         } else {
           this.isSaving = false;
@@ -214,7 +323,7 @@ export class ProductListComponent implements OnInit {
       this.productService.deleteProduct(id).subscribe({
         next: () => {
           this.showToast('✓ Product deleted successfully.', 'success');
-          this.loadProducts();
+          this.loadProducts(true);
         },
         error: (err) => this.showToast('Delete failed: ' + err.message, 'error')
       });
@@ -261,7 +370,7 @@ export class ProductListComponent implements OnInit {
         if (res.success) {
           this.showToast('✓ Pricing configuration saved successfully!', 'success');
           this.closePricingModal();
-          this.loadProducts();
+          this.loadProducts(true);
         } else {
           this.showToast(res.message || 'Failed to save pricing configuration', 'error');
         }

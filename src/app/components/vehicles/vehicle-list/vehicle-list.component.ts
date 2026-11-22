@@ -26,6 +26,11 @@ export class VehicleListComponent implements OnInit {
   activeTab: 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' = 'ALL';
   searchTerm: string = '';
 
+  // Pagination State
+  currentPage: number = 1;
+  pageSize: number = 5;
+  pageSizeOptions: number[] = [5, 10, 15, 20];
+
   // Detail & Document Inspection Modal
   selectedVehicle: AdminVehicle | null = null;
   showModal: boolean = false;
@@ -112,8 +117,47 @@ export class VehicleListComponent implements OnInit {
     });
   }
 
+  // --- Pagination Helpers ---
+  get totalRecords(): number {
+    return this.filteredVehicles().length;
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
+  }
+
+  get paginatedVehicles(): AdminVehicle[] {
+    const list = this.filteredVehicles();
+    const start = (this.currentPage - 1) * this.pageSize;
+    return list.slice(start, start + this.pageSize);
+  }
+
+  get startRecordIndex(): number {
+    if (this.totalRecords === 0) return 0;
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get endRecordIndex(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalRecords);
+  }
+
+  setPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+    }
+  }
+
+  onPageSizeChange(): void {
+    this.currentPage = 1;
+  }
+
+  onSearchChange(): void {
+    this.currentPage = 1;
+  }
+
   setTab(tab: 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'): void {
     this.activeTab = tab;
+    this.currentPage = 1;
   }
 
   openVehicleDetails(vehicle: AdminVehicle): void {

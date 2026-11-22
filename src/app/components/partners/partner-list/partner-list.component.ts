@@ -34,6 +34,7 @@ export class PartnerListComponent implements OnInit {
   // Pagination state
   currentPage: number = 1;
   pageSize: number = 10;
+  pageSizeOptions: number[] = [5, 10, 15, 20];
 
   contractors: any[] = [];
   drivers: any[] = [];
@@ -266,6 +267,19 @@ export class PartnerListComponent implements OnInit {
 
   get totalPages(): number {
     return Math.ceil(this.totalRecords / this.pageSize) || 1;
+  }
+
+  get startRecordIndex(): number {
+    if (this.totalRecords === 0) return 0;
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get endRecordIndex(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalRecords);
+  }
+
+  onPageSizeChange(): void {
+    this.currentPage = 1;
   }
 
   paginatedPartners(): any[] {

@@ -18,7 +18,8 @@
       padding: 0;
       justify-content: center;
       
-      .brand-text {
+      .brand-text,
+      .brand-wrapper {
         display: none;
       }
     }
@@ -51,15 +52,66 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+
+      &:hover {
+        transform: scale(1.05);
+      }
+
+      .rentron-r-logo {
+        display: block;
+        filter: drop-shadow(0 2px 8px rgba(255, 193, 7, 0.25));
+      }
     }
 
-    .brand-text {
-      font-size: 22px;
-      font-weight: 800;
+    .brand-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      text-decoration: none;
+
+      .brand-text {
+        font-size: 22px;
+        font-weight: 800;
+        color: #ffffff;
+        letter-spacing: 0.5px;
+        text-transform: lowercase;
+        font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1;
+      }
+
+      .admin-tag {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.8px;
+        color: #FFC107;
+        background: rgba(255, 193, 7, 0.15);
+        border: 1px solid rgba(255, 193, 7, 0.35);
+        padding: 2px 6px;
+        border-radius: 6px;
+        line-height: 1.2;
+      }
+    }
+
+    .mobile-close-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
       color: #ffffff;
-      letter-spacing: 1px;
-      text-transform: lowercase;
-      font-family: 'Outfit', sans-serif;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
     }
   }
 
@@ -245,6 +297,38 @@
           color: var(--sidebar-text-active);
         }
       }
+    }
+  }
+}
+
+@media (max-width: 991px) {
+  .sidebar-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px !important;
+    max-width: 85vw;
+    height: 100vh;
+    z-index: 1050;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
+
+    &.mobile-open {
+      transform: translateX(0);
+    }
+
+    .mobile-close-btn {
+      display: flex;
+    }
+
+    .sidebar-header .brand-text {
+      display: block !important;
+    }
+
+    .sidebar-nav .nav-link .nav-text {
+      display: block !important;
     }
   }
 }

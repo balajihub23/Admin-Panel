@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
 export interface Booking {
@@ -38,6 +39,12 @@ export class BookingService {
   private http = inject(HttpClient);
   private readonly baseUrl = environment.serverApi;
 
+  private cachedBookings: any[] | null = null;
+
+  clearCache(): void {
+    this.cachedBookings = null;
+  }
+
   // Cart operations
   getCart(): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/api/v1/cart`);
@@ -56,8 +63,17 @@ export class BookingService {
   }
 
   // Booking operations
-  getBookings(): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}/api/v1/bookings`);
+  getBookings(forceRefresh: boolean = false): Observable<any> {
+    if (this.cachedBookings && !forceRefresh) {
+      return of({ success: true, data: [...this.cachedBookings] });
+    }
+    return this.http.get<any>(`${this.baseUrl}/api/v1/bookings`).pipe(
+      tap((res: any) => {
+        if (res && res.success && Array.isArray(res.data)) {
+          this.cachedBookings = res.data;
+        }
+      })
+    );
   }
 
   getBookingsByContractorId(contractorId: number): Observable<any> {
@@ -73,10 +89,12 @@ export class BookingService {
   }
 
   confirmBooking(booking: Booking): Observable<any> {
+    this.clearCache();
     return this.http.post<any>(`${this.baseUrl}/api/v1/bookings/confirm`, booking);
   }
 
   assignDriverToBooking(bookingId: number, contractorId?: number | null, driverId?: number | null): Observable<any> {
+    this.clearCache();
     let params = '';
     if (contractorId && driverId) {
       params = `?contractorId=${contractorId}&driverId=${driverId}`;
@@ -89,6 +107,7 @@ export class BookingService {
   }
 
   updateBookingStatus(bookingId: number, newStatus: string): Observable<any> {
+    this.clearCache();
     return this.http.post<any>(`${this.baseUrl}/api/v1/bookings/${bookingId}/status?newStatus=${newStatus}`, {});
   }
 }

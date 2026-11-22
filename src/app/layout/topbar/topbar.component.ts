@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter, inject } from '@angular/core';
+import { Component, OnInit, Output, EventEmitter, HostListener, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../shared/services/auth.service';
@@ -25,6 +25,7 @@ export class TopbarComponent implements OnInit {
   private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private elementRef = inject(ElementRef);
 
   @Output() toggleSidebar = new EventEmitter<void>();
 
@@ -76,6 +77,24 @@ export class TopbarComponent implements OnInit {
     }
   ];
 
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!this.elementRef.nativeElement.contains(target)) {
+      this.closeAllDropdowns();
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapePress(): void {
+    this.closeAllDropdowns();
+  }
+
+  closeAllDropdowns(): void {
+    this.showProfileDropdown = false;
+    this.showNotificationDropdown = false;
+  }
+
   ngOnInit() {
     this.userFullName = this.authService.getUserFullName() || 'System Administrator';
     this.userRole = this.authService.getUserRole() || 'ADMIN';
@@ -112,14 +131,20 @@ export class TopbarComponent implements OnInit {
     this.toggleSidebar.emit();
   }
 
-  toggleProfileDropdown() {
+  toggleProfileDropdown(event?: Event) {
+    if (event) {
+      event.stopPropagation();
+    }
     this.showProfileDropdown = !this.showProfileDropdown;
     if (this.showProfileDropdown) {
       this.showNotificationDropdown = false;
     }
   }
 
-  toggleNotificationDropdown() {
+  toggleNotificationDropdown(event?: Event) {
+    if (event) {
+      event.stopPropagation();
+    }
     this.showNotificationDropdown = !this.showNotificationDropdown;
     if (this.showNotificationDropdown) {
       this.showProfileDropdown = false;

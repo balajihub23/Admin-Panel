@@ -1,11 +1,14 @@
 <div class="dashboard-shell" [class.collapsed]="sidebarCollapsed">
   <!-- Dynamic Sidebar Component -->
-  <app-sidebar [collapsed]="sidebarCollapsed"></app-sidebar>
+  <app-sidebar [collapsed]="sidebarCollapsed" [mobileOpen]="mobileMenuOpen" (closeMobile)="closeMobileMenu()"></app-sidebar>
+
+  <!-- Mobile Backdrop Overlay -->
+  <div class="mobile-backdrop" *ngIf="mobileMenuOpen" (click)="closeMobileMenu()"></div>
   
   <!-- Right Page Layout Shell -->
   <div class="main-content">
     <!-- Topbar Component -->
-    <app-topbar (toggleSidebar)="sidebarCollapsed = !sidebarCollapsed"></app-topbar>
+    <app-topbar (toggleSidebar)="toggleSidebar()"></app-topbar>
     
     <!-- Central Content Area -->
     <main class="page-body">

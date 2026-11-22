@@ -8,9 +8,13 @@
   </div>
 
   <div class="controls-card">
+    <div class="search-box">
+      <input type="text" [(ngModel)]="searchTerm" (input)="onFilterChange()" placeholder="Search by booking #, product, status, amount..." class="form-control" />
+    </div>
+
     <div class="filter-group">
-      <label>Status Filter:</label>
-      <select [(ngModel)]="statusFilter" class="form-control-inline">
+      <label>Status:</label>
+      <select [(ngModel)]="statusFilter" (change)="onFilterChange()" class="form-control-inline">
         <option value="ALL">All Statuses</option>
         <option value="PENDING">Pending</option>
         <option value="CONFIRMED">Confirmed</option>
@@ -25,53 +29,77 @@
   </div>
 
   <div class="table-card">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Booking #</th>
-          <th>Product</th>
-          <th>Date & Time</th>
-          <th>Distance / Hours</th>
-          <th>Total Amount</th>
-          <th>Status</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let b of filteredBookings()">
-          <td class="nowrap-cell">
-            <strong class="booking-num">{{ b.bookingNumber }}</strong>
-          </td>
-          <td>{{ getProductName(b.productId) }}</td>
-          <td class="nowrap-cell">{{ b.bookingDate || '-' }} {{ b.bookingTime || '' }}</td>
-          <td class="nowrap-cell">{{ b.distanceKm || 0 }} km / {{ b.durationHours || 0 }} hrs</td>
-          <td class="nowrap-cell"><strong class="price">₹{{ b.totalAmount }}</strong></td>
-          <td class="nowrap-cell">
-            <span class="status-pill" [class]="b.status?.toLowerCase()">{{ b.status }}</span>
-          </td>
-          <td class="nowrap-cell">
-            <div class="action-buttons">
-              <button class="btn-sm btn-outline" (click)="viewDetails(b)">Details</button>
-              <button class="btn-sm btn-outline" (click)="openMonitorModal(b)">Monitor</button>
-              <button class="btn-sm btn-outline" (click)="openAssignModal(b)">Assign</button>
-              <select #statusSelect (change)="updateStatus(b, statusSelect.value); statusSelect.value=''" class="select-status-sm">
-                <option value="" disabled selected>Update Status</option>
-                <option value="CONFIRMED" *ngIf="b.status === 'PENDING'">Confirm</option>
-                <option value="ASSIGNED" *ngIf="b.status === 'CONFIRMED'">Assign</option>
-                <option value="ACCEPTED" *ngIf="b.status === 'ASSIGNED'">Accept</option>
-                <option value="STARTED" *ngIf="b.status === 'ACCEPTED'">Start</option>
-                <option value="IN_PROGRESS" *ngIf="b.status === 'STARTED'">In Progress</option>
-                <option value="COMPLETED" *ngIf="b.status === 'STARTED' || b.status === 'IN_PROGRESS'">Complete</option>
-                <option value="CANCELLED" *ngIf="b.status !== 'COMPLETED' && b.status !== 'CANCELLED'">Cancel</option>
-              </select>
-            </div>
-          </td>
-        </tr>
-        <tr *ngIf="filteredBookings().length === 0">
-          <td colspan="7" class="empty-state">No bookings found.</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Booking #</th>
+            <th>Product</th>
+            <th>Date & Time</th>
+            <th>Distance / Hours</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let b of paginatedBookings">
+            <td class="nowrap-cell">
+              <strong class="booking-num">{{ b.bookingNumber }}</strong>
+            </td>
+            <td>{{ getProductName(b.productId) }}</td>
+            <td class="nowrap-cell">{{ b.bookingDate || '-' }} {{ b.bookingTime || '' }}</td>
+            <td class="nowrap-cell">{{ b.distanceKm || 0 }} km / {{ b.durationHours || 0 }} hrs</td>
+            <td class="nowrap-cell"><strong class="price">₹{{ b.totalAmount }}</strong></td>
+            <td class="nowrap-cell">
+              <span class="status-pill" [class]="b.status?.toLowerCase()">{{ b.status }}</span>
+            </td>
+            <td class="nowrap-cell">
+              <div class="action-buttons">
+                <button class="btn-sm btn-outline" (click)="viewDetails(b)">Details</button>
+                <button class="btn-sm btn-outline" (click)="openMonitorModal(b)">Monitor</button>
+                <button class="btn-sm btn-outline" (click)="openAssignModal(b)">Assign</button>
+                <select #statusSelect (change)="updateStatus(b, statusSelect.value); statusSelect.value=''" class="select-status-sm">
+                  <option value="" disabled selected>Update Status</option>
+                  <option value="CONFIRMED" *ngIf="b.status === 'PENDING'">Confirm</option>
+                  <option value="ASSIGNED" *ngIf="b.status === 'CONFIRMED'">Assign</option>
+                  <option value="ACCEPTED" *ngIf="b.status === 'ASSIGNED'">Accept</option>
+                  <option value="STARTED" *ngIf="b.status === 'ACCEPTED'">Start</option>
+                  <option value="IN_PROGRESS" *ngIf="b.status === 'STARTED'">In Progress</option>
+                  <option value="COMPLETED" *ngIf="b.status === 'STARTED' || b.status === 'IN_PROGRESS'">Complete</option>
+                  <option value="CANCELLED" *ngIf="b.status !== 'COMPLETED' && b.status !== 'CANCELLED'">Cancel</option>
+                </select>
+              </div>
+            </td>
+          </tr>
+          <tr *ngIf="filteredBookings().length === 0">
+            <td colspan="7" class="empty-state">No bookings found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-footer" *ngIf="totalRecords > 0">
+      <div class="pagination-info">
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> bookings
+      </div>
+      <div class="pagination-actions">
+        <div class="page-size-selector">
+          <label>Rows per page:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+            <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+          </select>
+        </div>
+        <div class="pagination-nav">
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 

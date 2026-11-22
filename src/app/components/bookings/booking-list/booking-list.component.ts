@@ -29,6 +29,11 @@ export class BookingListComponent implements OnInit {
   drivers: any[] = [];
 
   statusFilter: string = 'ALL';
+  searchTerm: string = '';
+  currentPage: number = 1;
+  pageSize: number = 5;
+  pageSizeOptions: number[] = [5, 10, 15, 20];
+
   selectedBooking: Booking | null = null;
   showDetailModal = false;
 
@@ -44,8 +49,8 @@ export class BookingListComponent implements OnInit {
     this.loadData();
   }
 
-  loadData(): void {
-    this.bookingService.getBookings().subscribe({
+  loadData(forceRefresh: boolean = false): void {
+    this.bookingService.getBookings(forceRefresh).subscribe({
       next: (res) => {
         if (res.success) {
           this.bookings = res.data || [];
@@ -74,8 +79,59 @@ export class BookingListComponent implements OnInit {
   }
 
   filteredBookings(): Booking[] {
-    if (this.statusFilter === 'ALL') return this.bookings;
-    return this.bookings.filter(b => b.status === this.statusFilter);
+    const term = (this.searchTerm || '').toLowerCase().trim();
+    return this.bookings.filter(b => {
+      if (this.statusFilter !== 'ALL' && b.status !== this.statusFilter) {
+        return false;
+      }
+      if (term) {
+        const numMatch = (b.bookingNumber || '').toLowerCase().includes(term) || String(b.id || '').includes(term);
+        const prodName = this.getProductName(b.productId).toLowerCase();
+        const prodMatch = prodName.includes(term);
+        const statusMatch = (b.status || '').toLowerCase().includes(term);
+        const payMatch = (b.paymentStatus || '').toLowerCase().includes(term);
+        if (!numMatch && !prodMatch && !statusMatch && !payMatch) return false;
+      }
+      return true;
+    });
+  }
+
+  // --- Pagination Helpers ---
+  get totalRecords(): number {
+    return this.filteredBookings().length;
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.totalRecords / this.pageSize));
+  }
+
+  get paginatedBookings(): Booking[] {
+    const list = this.filteredBookings();
+    const start = (this.currentPage - 1) * this.pageSize;
+    return list.slice(start, start + this.pageSize);
+  }
+
+  get startRecordIndex(): number {
+    if (this.totalRecords === 0) return 0;
+    return (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get endRecordIndex(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalRecords);
+  }
+
+  setPage(page: number): void {
+    if (page >= 1 && page <= this.totalPages) {
+      this.currentPage = page;
+    }
+  }
+
+  onPageSizeChange(): void {
+    this.currentPage = 1;
+  }
+
+  onFilterChange(): void {
+    this.currentPage = 1;
   }
 
   createNewBooking(): void {

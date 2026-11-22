@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
 export interface Pricing {
@@ -33,9 +34,23 @@ export interface Pricing {
 export class PricingService {
   private http = inject(HttpClient);
   private readonly baseUrl = environment.serverApi;
+  private cachedPricings: any = null;
 
-  getPricings(): Observable<any> {
-    return this.http.get<any>(`${this.baseUrl}/api/v1/pricings`);
+  getPricings(forceRefresh: boolean = false): Observable<any> {
+    if (!forceRefresh && this.cachedPricings) {
+      return of(this.cachedPricings);
+    }
+    return this.http.get<any>(`${this.baseUrl}/api/v1/pricings`).pipe(
+      tap(res => {
+        if (res && res.success) {
+          this.cachedPricings = res;
+        }
+      })
+    );
+  }
+
+  clearCache(): void {
+    this.cachedPricings = null;
   }
 
   getPricingByProductId(productId: number): Observable<any> {
@@ -43,7 +58,9 @@ export class PricingService {
   }
 
   savePricing(pricing: Pricing): Observable<any> {
-    return this.http.post<any>(`${this.baseUrl}/api/v1/pricings`, pricing);
+    return this.http.post<any>(`${this.baseUrl}/api/v1/pricings`, pricing).pipe(
+      tap(() => this.clearCache())
+    );
   }
 
   calculatePrice(productId: number, distanceKm: number = 0, durationHours: number = 0, waitingMinutes: number = 0): Observable<any> {

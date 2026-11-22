@@ -76,7 +76,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let vehicle of filteredVehicles()" (click)="openVehicleDetails(vehicle)" class="clickable-row">
+          <tr *ngFor="let vehicle of paginatedVehicles" (click)="openVehicleDetails(vehicle)" class="clickable-row">
             <td>
               <div class="reg-box">
                 <span class="reg-number">{{ vehicle.regNumber || 'Pending Reg' }}</span>
@@ -139,6 +139,28 @@
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Pagination Controls -->
+    <div class="pagination-footer" *ngIf="totalRecords > 0">
+      <div class="pagination-info">
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> vehicles
+      </div>
+      <div class="pagination-actions">
+        <div class="page-size-selector">
+          <label>Rows per page:</label>
+          <select [(ngModel)]="pageSize" (change)="onPageSizeChange()">
+            <option *ngFor="let opt of pageSizeOptions" [value]="opt">{{ opt }}</option>
+          </select>
+        </div>
+        <div class="pagination-nav">
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -1,6 +1,5 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { BookingSettingService, BookingSetting } from '../../../shared/services/booking-setting.service';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -8,7 +7,7 @@ import { ToastService } from '../../../shared/services/toast.service';
 @Component({
   selector: 'app-booking-setting',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './booking-setting.component.html',
   styleUrls: ['./booking-setting.component.scss']
 })
@@ -21,7 +20,9 @@ export class BookingSettingComponent implements OnInit {
     maxRadiusKm: 20.0,
     assignmentTimeoutSeconds: 30,
     maxLocationAgeSeconds: 300,
-    notifyAdminWhenUnassigned: true
+    notifyAdminWhenUnassigned: true,
+    fast2smsRoute: 'dlt',
+    otpDigit: 6
   };
 
   isLoading = false;
@@ -45,6 +46,15 @@ export class BookingSettingComponent implements OnInit {
         this.isLoading = false;
         if (res.success && res.data) {
           this.settings = res.data;
+          // Normalize fast2smsRoute so it always matches select options
+          if (this.settings.fast2smsRoute) {
+            this.settings.fast2smsRoute = this.settings.fast2smsRoute.toLowerCase().trim();
+          } else {
+            this.settings.fast2smsRoute = 'dlt';
+          }
+          if (!this.settings.otpDigit) {
+            this.settings.otpDigit = 6;
+          }
         }
       },
       error: (err) => {

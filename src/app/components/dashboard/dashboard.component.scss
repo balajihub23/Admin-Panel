@@ -6,17 +6,121 @@
   gap: 32px;
 
   .body-header {
-    .dashboard-title {
-      font-size: 28px;
-      font-weight: 800;
-      color: var(--text-main);
-      letter-spacing: -0.5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+
+    .header-titles {
+      .dashboard-title {
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--text-main);
+        letter-spacing: -0.5px;
+        margin: 0;
+      }
+
+      .dashboard-subtitle {
+        font-size: 14px;
+        color: var(--text-muted);
+        margin-top: 4px;
+      }
     }
 
-    .dashboard-subtitle {
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-top: 4px;
+    /* Date Filter Wrapper */
+    .date-filter-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+
+      .filter-pills {
+        display: flex;
+        background: #f1f5f9;
+        border-radius: 10px;
+        padding: 4px;
+        gap: 4px;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        max-width: 100%;
+        &::-webkit-scrollbar { display: none; }
+
+        button {
+          border: none;
+          background: transparent;
+          padding: 6px 14px;
+          font-size: 13px;
+          font-weight: 600;
+          border-radius: 8px;
+          cursor: pointer;
+          color: #64748b;
+          white-space: nowrap;
+          flex-shrink: 0;
+          transition: all 0.15s ease;
+
+          &:hover {
+            color: #0f172a;
+          }
+
+          &.active {
+            background: #ffffff;
+            color: #2563eb;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+          }
+        }
+      }
+
+      .custom-date-inputs {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 6px 12px;
+        border-radius: 8px;
+        animation: fadeIn 0.2s ease-out;
+
+        .date-field {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+
+          label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+          }
+
+          input[type="date"] {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            color: #1e293b;
+            font-family: inherit;
+
+            &:focus {
+              outline: none;
+              border-color: #2563eb;
+            }
+          }
+        }
+      }
+
+      .active-filter-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #64748b;
+
+        strong {
+          color: #2563eb;
+        }
+      }
     }
   }
 }
@@ -116,7 +220,7 @@
 // Charts Layout Grid
 .charts-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
   gap: 24px;
 
   .chart-card {
@@ -135,6 +239,14 @@
         font-size: 16px;
         font-weight: 700;
         color: var(--text-main);
+        margin: 0;
+      }
+
+      .sub-label {
+        font-size: 12px;
+        color: #94a3b8;
+        display: block;
+        margin-top: 2px;
       }
 
       .badge-tag {
@@ -144,6 +256,7 @@
         color: var(--text-muted);
         padding: 4px 10px;
         border-radius: 20px;
+        white-space: nowrap;
       }
     }
 
@@ -197,7 +310,7 @@
   }
 }
 
-// Dynamic chart floating tooltip widgets
+// Tooltips
 .line-chart-tooltip, .bar-chart-tooltip {
   position: absolute;
   background: var(--sidebar-bg);
@@ -229,7 +342,6 @@
     font-family: 'Outfit', sans-serif;
   }
 
-  // Tooltip bottom arrow
   &::after {
     content: '';
     position: absolute;
@@ -243,6 +355,215 @@
     width: 0;
   }
 }
-.bar-chart-tooltip::after {
-  bottom: -6px;
+
+/* Recent Bookings Card */
+.recent-bookings-card {
+  padding: 24px;
+  border-radius: 16px;
+
+  .view-all-link {
+    font-size: 13px;
+    font-weight: 600;
+    color: #2563eb;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+
+  .recent-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+
+    th {
+      background: #f8fafc;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+      color: #334155;
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .amount-cell {
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .pay-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+
+      &.paid {
+        background: #dcfce7;
+        color: #166534;
+      }
+      &.pending {
+        background: #fef3c7;
+        color: #92400e;
+      }
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #475569;
+
+      &.status-active {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      &.status-completed {
+        background: #dcfce7;
+        color: #166534;
+      }
+    }
+  }
+
+  .no-bookings-placeholder {
+    padding: 32px 16px;
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+  }
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 768px) {
+  .dashboard-body {
+    padding: 14px 12px !important;
+    gap: 16px !important;
+
+    .body-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+
+      .header-titles {
+        .dashboard-title {
+          font-size: 22px;
+        }
+        .dashboard-subtitle {
+          font-size: 13px;
+        }
+      }
+
+      .date-filter-wrapper {
+        align-items: flex-start;
+        width: 100%;
+
+        .filter-pills {
+          width: 100%;
+          overflow-x: auto;
+          white-space: nowrap;
+          display: flex;
+          flex-wrap: nowrap;
+          scrollbar-width: none;
+          &::-webkit-scrollbar { display: none; }
+        }
+
+        .custom-date-inputs {
+          flex-direction: column;
+          align-items: flex-start;
+          width: 100%;
+        }
+      }
+    }
+  }
+
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+
+    .metric-card {
+      padding: 12px 10px !important;
+      position: relative !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      gap: 8px !important;
+
+      .card-left {
+        gap: 8px !important;
+        width: 100% !important;
+      }
+
+      .metric-icon-box {
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 8px !important;
+        flex-shrink: 0 !important;
+
+        svg {
+          width: 18px !important;
+          height: 18px !important;
+        }
+      }
+
+      .metric-info {
+        overflow: hidden;
+        width: 100%;
+
+        .metric-label {
+          font-size: 10.5px !important;
+          white-space: nowrap !important;
+          overflow: hidden !important;
+          text-overflow: ellipsis !important;
+          letter-spacing: 0 !important;
+        }
+
+        .metric-value {
+          font-size: 18px !important;
+          line-height: 1.2 !important;
+          white-space: nowrap !important;
+        }
+      }
+
+      .card-right {
+        position: absolute !important;
+        top: 10px !important;
+        right: 8px !important;
+
+        .trend-badge {
+          font-size: 9.5px !important;
+          padding: 2px 6px !important;
+        }
+      }
+    }
+  }
+
+  .charts-layout {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+
+    .chart-card {
+      padding: 16px 12px !important;
+    }
+  }
 }
