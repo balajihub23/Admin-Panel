@@ -61,6 +61,10 @@
 
       .rentron-r-logo {
         display: block;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        object-fit: cover;
         filter: drop-shadow(0 2px 8px rgba(255, 193, 7, 0.25));
       }
     }
