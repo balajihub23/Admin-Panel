@@ -18,6 +18,7 @@ export interface BookingSetting {
   notifyAdminWhenUnassigned?: boolean;
   mapKey?: string;
   supportPhone?: string;
+  supportEmail?: string;
   fcmServerKey?: string;
   fcmProjectId?: string;
   pushEnabled?: boolean;

@@ -21,6 +21,8 @@ export class BookingSettingComponent implements OnInit {
     assignmentTimeoutSeconds: 30,
     maxLocationAgeSeconds: 300,
     notifyAdminWhenUnassigned: true,
+    supportPhone: '8668166151',
+    supportEmail: 'support@rentron.in',
     fast2smsRoute: 'dlt',
     otpDigit: 6
   };
@@ -33,7 +35,7 @@ export class BookingSettingComponent implements OnInit {
   constructor(
     private bookingSettingService: BookingSettingService,
     private toastService: ToastService
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadSettings();
