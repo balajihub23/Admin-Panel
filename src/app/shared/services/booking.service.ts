@@ -37,6 +37,9 @@ export interface Booking {
 })
 export class BookingService {
   private http = inject(HttpClient);
+  unmatched() {
+    return this.http.get<{id:number,reference:string}[]>(this.baseUrl+'/api/v1/bookings/unmatched');
+  }
   private readonly baseUrl = environment.serverApi;
 
   private cachedBookings: any[] | null = null;

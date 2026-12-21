@@ -12,6 +12,10 @@
     
     <!-- Central Content Area -->
     <main class="page-body">
+      <div role="alert" *ngIf="unmatched.length" style="display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff5cf;padding:12px 16px;color:#6e4200;border-radius:12px;margin-bottom:16px">
+        <span>No driver accepted · {{unmatched.length}} pending review · {{unmatched[0].reference}}</span>
+        <button (click)="review()" style="background:#17233b;color:white;border:none;border-radius:8px;padding:10px 16px">Review</button>
+      </div>
       <router-outlet></router-outlet>
     </main>
   </div>

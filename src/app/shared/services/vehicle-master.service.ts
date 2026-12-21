@@ -20,6 +20,8 @@ export interface VehicleType {
 }
 
 export interface VehicleModel {
+  productId?: number | null;
+  seatCount?: number | null;
   id?: number;
   vehicleTypeId: number;
   vehicleTypeName?: string;

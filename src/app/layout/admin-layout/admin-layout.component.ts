@@ -1,3 +1,5 @@
+import { BookingService } from '../../shared/services/booking.service';
+import { timer, of, exhaustMap, catchError } from 'rxjs';
 import { Component, OnInit, OnDestroy, inject, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
@@ -18,6 +20,10 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private router = inject(Router);
   private routerSub?: Subscription;
+  private bookings = inject(BookingService);
+  private alertsSub?:Subscription;
+  unmatched:{id:number,reference:string}[]=[];
+  review() { this.router.navigate(['/bookings'],{queryParams:{unmatched:Date.now()}}); }
 
   sidebarCollapsed: boolean = false;
   mobileMenuOpen: boolean = false;
@@ -27,6 +33,10 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       this.router.navigate(['/login']);
     }
 
+    if (typeof window !== 'undefined' && this.authService.isLoggedIn()) {
+      this.alertsSub = timer(0,15000).pipe(exhaustMap(()=>this.bookings.unmatched().pipe(catchError(()=>of(null)))))
+        .subscribe(items=>{if(items) this.unmatched=items;});
+    }
     // Close mobile drawer on route navigation
     this.routerSub = this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))
@@ -37,6 +47,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.routerSub?.unsubscribe();
+    this.alertsSub?.unsubscribe();
   }
 
   toggleSidebar(): void {

@@ -1,3 +1,5 @@
+import { PricingService } from '../../../shared/services/pricing.service';
+import { ProductService, Product } from '../../../shared/services/product.service';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -57,7 +59,18 @@ export class VehicleMasterListComponent implements OnInit {
     active: true
   };
 
+  private productsApi = inject(ProductService);
+  products: Product[] = [];
+  private pricing = inject(PricingService);
+  priced = new Set<number>();
+  productName(id:number) {return this.products.find(p=>p.id===id)?.name || 'Unavailable product';}
   ngOnInit(): void {
+    this.pricing.getPricings(true).subscribe(res=>{
+      this.priced = new Set((res.data || []).filter((p:any)=>p.active).map((p:any)=>p.productId));
+    });
+    this.productsApi.getProducts(true).subscribe(res => {
+      this.products = (res.data || []).filter((p: Product) => p.active !== false);
+    });
     this.loadAllMasters();
   }
 
@@ -267,7 +280,7 @@ export class VehicleMasterListComponent implements OnInit {
     this.isSaving = false;
     this.modalType = 'MODEL';
     const defaultTypeId = this.vehicleTypes.length > 0 ? this.vehicleTypes[0].id! : 0;
-    this.modelForm = { vehicleTypeId: defaultTypeId, name: '', code: '', description: '', iconUrl: '', displayOrder: this.vehicleModels.length + 1, active: true };
+    this.modelForm = { productId: null, seatCount: null, vehicleTypeId: defaultTypeId, name: '', code: '', description: '', iconUrl: '', displayOrder: this.vehicleModels.length + 1, active: true };
     this.showModal = true;
   }
 
@@ -281,6 +294,10 @@ export class VehicleMasterListComponent implements OnInit {
 
   saveModel(): void {
     if (this.isSaving) return;
+    if (this.modelForm.seatCount != null && (!Number.isInteger(this.modelForm.seatCount) || this.modelForm.seatCount < 1)) {
+      alert('Enter a positive whole number of seats.');
+      return;
+    }
     if (!this.modelForm.vehicleTypeId) {
       this.toastService.showError('Vehicle Type selection is required');
       return;

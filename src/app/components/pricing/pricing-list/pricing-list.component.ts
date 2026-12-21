@@ -197,7 +197,7 @@ export class PricingListComponent implements OnInit {
   isJcbType(): boolean {
     if (!this.selectedProduct) return true;
     const type = (this.selectedProduct.productType || '').toUpperCase();
-    return type === 'JCB' || type === 'HEAVY_EQUIPMENT' || type === 'EXCAVATOR' || type === 'CRANE';
+    return ['JCB','HEAVY_EQUIPMENT','EXCAVATOR','CRANE','MACHINERY','EQUIPMENT'].includes(type);
   }
 
   onProductChange(): void {
@@ -211,7 +211,7 @@ export class PricingListComponent implements OnInit {
   openCreateModal(): void {
     this.editingPricing = this.initPricing();
     if (this.products.length > 0) {
-      this.editingPricing.productId = this.products[0].id!;
+      this.editingPricing.productId = this.filterProductId || this.products[0].id!;
       this.onProductChange();
     }
     this.showModal = true;

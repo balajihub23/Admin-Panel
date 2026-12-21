@@ -1,3 +1,5 @@
+import { ActivatedRoute as BookingRoute } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -45,8 +47,18 @@ export class BookingListComponent implements OnInit {
   assignmentHistory: BookingAssignment[] = [];
   isLoadingHistory = false;
 
+  constructor() {
+    inject(BookingRoute).queryParams.pipe(takeUntilDestroyed()).subscribe(params=>{
+      if(params['unmatched']) {
+        this.statusFilter='NO_DRIVER_AVAILABLE';
+        this.searchTerm='';
+        this.onFilterChange();
+        this.loadData(true);
+      }
+    });
+  }
   ngOnInit(): void {
-    this.loadData();
+    if(this.statusFilter==='ALL') this.loadData();
   }
 
   loadData(forceRefresh: boolean = false): void {
@@ -170,9 +182,9 @@ export class BookingListComponent implements OnInit {
     ).subscribe({
       next: (res) => {
         if (res.success) {
-          this.toastService.showSuccess('✓ Assignment updated successfully');
+          this.toastService.showSuccess('Offer sent. Waiting for the driver to accept.');
           this.closeAssignModal();
-          this.loadData();
+          this.loadData(true);
         }
       },
       error: (err) => this.toastService.showError(err.error?.message || 'Assignment failed')

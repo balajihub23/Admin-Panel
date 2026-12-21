@@ -138,7 +138,13 @@
             </div>
           </td>
           <td><span class="badge badge-type">{{ model.vehicleTypeName || 'Category' }}</span></td>
-          <td><strong>{{ model.name }}</strong></td>
+          <td><strong>{{ model.name }}</strong>
+            <div *ngIf="model.seatCount">{{model.seatCount}} seats</div>
+            <div *ngIf="model.productId; else inferred">{{productName(model.productId)}} ·
+              <a [href]="'/pricing?productId='+model.productId">{{priced.has(model.productId) ? 'Edit pricing' : 'Set active pricing'}}</a>
+            </div>
+            <ng-template #inferred><div>Automatic matching · Edit to link a product</div></ng-template>
+          </td>
           <td><code>{{ model.code || '-' }}</code></td>
           <td class="text-muted">{{ model.description || '-' }}</td>
           <td>{{ model.displayOrder }}</td>
@@ -326,7 +332,7 @@
           </div>
           <div class="form-group">
             <label>Model Name *</label>
-            <input type="text" class="form-control" [(ngModel)]="modelForm.name" placeholder="e.g. Backhoe, Excavator, Forklift" />
+            <input type="text" class="form-control" [(ngModel)]="modelForm.name" placeholder="e.g. Prime SUV, 7 Seater, Backhoe" />
           </div>
           <div class="form-group">
             <label>Code</label>
@@ -334,7 +340,20 @@
           </div>
           <div class="form-group">
             <label>Description</label>
-            <input type="text" class="form-control" [(ngModel)]="modelForm.description" placeholder="e.g. Backhoe Loader Equipment" />
+            <input class="form-control" type="text" [(ngModel)]="modelForm.description" placeholder="e.g. Backhoe Loader Equipment" />
+          </div>
+          <div class="form-group">
+            <label>Booking product</label>
+            <a href="/products" target="_blank" rel="noopener">Manage products</a>
+            <select class="form-control" [(ngModel)]="modelForm.productId">
+              <option [ngValue]="null">Match by model name or code</option>
+              <option *ngFor="let p of products" [ngValue]="p.id">{{ p.name }} · {{ p.code }}</option>
+            </select>
+            <small>All sub-models use this product’s booking rates.</small>
+          </div>
+          <div class="form-group">
+            <label>Seats (passenger vehicles)</label>
+            <input type="number" min="1" step="1" class="form-control" [(ngModel)]="modelForm.seatCount" placeholder="5 or 7" />
           </div>
           <div class="form-group">
             <label>Upload Model Icon / Image</label>

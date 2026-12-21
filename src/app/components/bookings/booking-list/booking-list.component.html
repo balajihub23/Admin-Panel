@@ -23,6 +23,8 @@
         <option value="STARTED">Started</option>
         <option value="IN_PROGRESS">In Progress</option>
         <option value="COMPLETED">Completed</option>
+        <option value="NO_DRIVER_AVAILABLE">No driver accepted</option>
+        <option value="SEARCHING_DRIVER">Awaiting acceptance</option>
         <option value="CANCELLED">Cancelled</option>
       </select>
     </div>
@@ -58,11 +60,11 @@
               <div class="action-buttons">
                 <button class="btn-sm btn-outline" (click)="viewDetails(b)">Details</button>
                 <button class="btn-sm btn-outline" (click)="openMonitorModal(b)">Monitor</button>
-                <button class="btn-sm btn-outline" (click)="openAssignModal(b)">Assign</button>
+                <button class="btn-sm btn-outline" [disabled]="!!b.driverId || b.status === 'SCHEDULED'" (click)="openAssignModal(b)">Offer</button>
                 <select #statusSelect (change)="updateStatus(b, statusSelect.value); statusSelect.value=''" class="select-status-sm">
                   <option value="" disabled selected>Update Status</option>
-                  <option value="CONFIRMED" *ngIf="b.status === 'PENDING'">Confirm</option>
-                  <option value="ASSIGNED" *ngIf="b.status === 'CONFIRMED'">Assign</option>
+
+                  
                   <option value="ACCEPTED" *ngIf="b.status === 'ASSIGNED'">Accept</option>
                   <option value="STARTED" *ngIf="b.status === 'ACCEPTED'">Start</option>
                   <option value="IN_PROGRESS" *ngIf="b.status === 'STARTED'">In Progress</option>
@@ -219,7 +221,7 @@
     </div>
     <div class="modal-footer">
       <button class="btn-secondary" (click)="closeAssignModal()">Cancel</button>
-      <button class="btn-primary" (click)="saveAssignment()">Save Assignment</button>
+      <button class="btn-primary" [disabled]="!assignDriverId" (click)="saveAssignment()">Send driver offer</button>
     </div>
   </div>
 </div>
