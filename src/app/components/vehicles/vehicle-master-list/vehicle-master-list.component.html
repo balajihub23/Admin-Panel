@@ -3,12 +3,14 @@
   <div class="page-header">
     <div>
       <h2>Vehicle Masters</h2>
-      <p class="subtitle">Manage dynamic vehicle categories, equipment models, and sub-models for driver registrations & customer bookings.</p>
+      <p class="subtitle">Manage dynamic vehicle categories, equipment models, and sub-models for driver registrations &
+        customer bookings.</p>
     </div>
     <div class="header-actions">
+      <!-- <button class="btn-secondary" [disabled]="importing" (click)="applyChennaiRates()">Apply Chennai rates</button>
       <button class="btn-secondary" [disabled]="importing" (click)="importCatalog()">
         {{ importing ? 'Importing…' : 'Import Rentron catalog' }}
-      </button>
+      </button> -->
       <button *ngIf="activeTab === 'TYPES'" class="btn-primary" (click)="openAddTypeModal()">
         + Add Vehicle Type
       </button>
@@ -36,7 +38,8 @@
     </div>
 
     <div class="master-search-box">
-      <input type="text" [(ngModel)]="searchTerm" (input)="onSearchChange()" placeholder="Search in active master..." class="form-control" />
+      <input type="text" [(ngModel)]="searchTerm" (input)="onSearchChange()" placeholder="Search in active master..."
+        class="form-control" />
     </div>
   </div>
 
@@ -63,37 +66,39 @@
         </thead>
         <tbody>
           <tr *ngFor="let type of paginatedTypes">
-          <td>
-            <div class="icon-avatar">
-              <img [src]="iconSource(type.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
-            </div>
-          </td>
-          <td><strong>{{ type.name }}</strong></td>
-          <td><code>{{ type.code }}</code></td>
-          <td class="text-muted">{{ type.description || '-' }}</td>
-          <td>{{ type.displayOrder }}</td>
-          <td>
-            <span class="status-pill" [class.active]="type.active" [class.inactive]="!type.active">
-              {{ type.active ? 'Active' : 'Inactive' }}
-            </span>
-          </td>
-          <td style="text-align: right;">
-            <button class="btn-sm btn-outline" (click)="openEditTypeModal(type)">Edit</button>
-            <button class="btn-sm btn-warning" (click)="toggleTypeStatus(type)">{{ type.active ? 'Deactivate' : 'Activate' }}</button>
-            <button class="btn-sm btn-danger" (click)="deleteType(type)">Delete</button>
-          </td>
-        </tr>
-        <tr *ngIf="filteredTypes.length === 0">
-          <td colspan="7" class="empty-state">No Vehicle Types found.</td>
-        </tr>
-      </tbody>
-    </table>
+            <td>
+              <div class="icon-avatar">
+                <img [src]="iconSource(type.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
+              </div>
+            </td>
+            <td><strong>{{ type.name }}</strong></td>
+            <td><code>{{ type.code }}</code></td>
+            <td class="text-muted">{{ type.description || '-' }}</td>
+            <td>{{ type.displayOrder }}</td>
+            <td>
+              <span class="status-pill" [class.active]="type.active" [class.inactive]="!type.active">
+                {{ type.active ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td style="text-align: right;">
+              <button class="btn-sm btn-outline" (click)="openEditTypeModal(type)">Edit</button>
+              <button class="btn-sm btn-warning" (click)="toggleTypeStatus(type)">{{ type.active ? 'Deactivate' :
+                'Activate' }}</button>
+              <button class="btn-sm btn-danger" (click)="deleteType(type)">Delete</button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredTypes.length === 0">
+            <td colspan="7" class="empty-state">No Vehicle Types found.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <!-- Pagination Controls -->
     <div class="pagination-footer" *ngIf="totalRecords > 0">
       <div class="pagination-info">
-        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> records
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords
+          }}</span> records
       </div>
       <div class="pagination-actions">
         <div class="page-size-selector">
@@ -104,10 +109,13 @@
         </div>
         <div class="pagination-nav">
           <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
-          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)"
+            title="Previous Page">‹</button>
           <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
-          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
-          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)"
+            title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)"
+            title="Last Page">»</button>
         </div>
       </div>
     </div>
@@ -131,44 +139,49 @@
         </thead>
         <tbody>
           <tr *ngFor="let model of paginatedModels">
-          <td>
-            <div class="icon-avatar">
-              <img [src]="iconSource(model.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
-            </div>
-          </td>
-          <td><span class="badge badge-type">{{ model.vehicleTypeName || 'Category' }}</span></td>
-          <td><strong>{{ model.name }}</strong>
-            <div *ngIf="model.seatCount">{{model.seatCount}} seats</div>
-            <div *ngIf="model.productId; else inferred">{{productName(model.productId)}} ·
-              <a [href]="'/pricing?productId='+model.productId">{{priced.has(model.productId) ? 'Edit pricing' : 'Set active pricing'}}</a>
-            </div>
-            <ng-template #inferred><div>Automatic matching · Edit to link a product</div></ng-template>
-          </td>
-          <td><code>{{ model.code || '-' }}</code></td>
-          <td class="text-muted">{{ model.description || '-' }}</td>
-          <td>{{ model.displayOrder }}</td>
-          <td>
-            <span class="status-pill" [class.active]="model.active" [class.inactive]="!model.active">
-              {{ model.active ? 'Active' : 'Inactive' }}
-            </span>
-          </td>
-          <td style="text-align: right;">
-            <button class="btn-sm btn-outline" (click)="openEditModelModal(model)">Edit</button>
-            <button class="btn-sm btn-warning" (click)="toggleModelStatus(model)">{{ model.active ? 'Deactivate' : 'Activate' }}</button>
-            <button class="btn-sm btn-danger" (click)="deleteModel(model)">Delete</button>
-          </td>
-        </tr>
-        <tr *ngIf="filteredModels.length === 0">
-          <td colspan="8" class="empty-state">No Vehicle Models found.</td>
-        </tr>
-      </tbody>
-    </table>
+            <td>
+              <div class="icon-avatar">
+                <img [src]="iconSource(model.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
+              </div>
+            </td>
+            <td><span class="badge badge-type">{{ model.vehicleTypeName || 'Category' }}</span></td>
+            <td><strong>{{ model.name }}</strong>
+              <div *ngIf="model.seatCount">{{model.seatCount}} seats</div>
+              <div *ngIf="model.productId; else inferred">{{productName(model.productId)}} ·
+                <a [href]="'/pricing?productId='+model.productId">{{priced.has(model.productId) ? 'Edit pricing' : 'Set
+                  active pricing'}}</a>
+              </div>
+              <ng-template #inferred>
+                <div>Automatic matching · Edit to link a product</div>
+              </ng-template>
+            </td>
+            <td><code>{{ model.code || '-' }}</code></td>
+            <td class="text-muted">{{ model.description || '-' }}</td>
+            <td>{{ model.displayOrder }}</td>
+            <td>
+              <span class="status-pill" [class.active]="model.active" [class.inactive]="!model.active">
+                {{ model.active ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td style="text-align: right;">
+              <button class="btn-sm btn-outline" (click)="openEditModelModal(model)">Edit</button>
+              <button class="btn-sm btn-warning" (click)="toggleModelStatus(model)">{{ model.active ? 'Deactivate' :
+                'Activate' }}</button>
+              <button class="btn-sm btn-danger" (click)="deleteModel(model)">Delete</button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredModels.length === 0">
+            <td colspan="8" class="empty-state">No Vehicle Models found.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <!-- Pagination Controls -->
     <div class="pagination-footer" *ngIf="totalRecords > 0">
       <div class="pagination-info">
-        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> records
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords
+          }}</span> records
       </div>
       <div class="pagination-actions">
         <div class="page-size-selector">
@@ -179,10 +192,13 @@
         </div>
         <div class="pagination-nav">
           <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
-          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)"
+            title="Previous Page">‹</button>
           <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
-          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
-          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)"
+            title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)"
+            title="Last Page">»</button>
         </div>
       </div>
     </div>
@@ -207,39 +223,41 @@
         </thead>
         <tbody>
           <tr *ngFor="let subModel of paginatedSubModels">
-          <td>
-            <div class="icon-avatar">
-              <img [src]="iconSource(subModel.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
-            </div>
-          </td>
-          <td><span class="badge badge-type">{{ subModel.vehicleTypeName || '-' }}</span></td>
-          <td><span class="badge badge-model">{{ subModel.vehicleModelName || '-' }}</span></td>
-          <td><strong>{{ subModel.name }}</strong></td>
-          <td class="text-muted">{{ subModel.machineClass || '-' }}</td>
-          <td>{{ subModel.horsePower || '-' }}</td>
-          <td>{{ subModel.capacity || '-' }}</td>
-          <td>
-            <span class="status-pill" [class.active]="subModel.active" [class.inactive]="!subModel.active">
-              {{ subModel.active ? 'Active' : 'Inactive' }}
-            </span>
-          </td>
-          <td style="text-align: right;">
-            <button class="btn-sm btn-outline" (click)="openEditSubModelModal(subModel)">Edit</button>
-            <button class="btn-sm btn-warning" (click)="toggleSubModelStatus(subModel)">{{ subModel.active ? 'Deactivate' : 'Activate' }}</button>
-            <button class="btn-sm btn-danger" (click)="deleteSubModel(subModel)">Delete</button>
-          </td>
-        </tr>
-        <tr *ngIf="filteredSubModels.length === 0">
-          <td colspan="9" class="empty-state">No Sub Models found.</td>
-        </tr>
-      </tbody>
-    </table>
+            <td>
+              <div class="icon-avatar">
+                <img [src]="iconSource(subModel.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
+              </div>
+            </td>
+            <td><span class="badge badge-type">{{ subModel.vehicleTypeName || '-' }}</span></td>
+            <td><span class="badge badge-model">{{ subModel.vehicleModelName || '-' }}</span></td>
+            <td><strong>{{ subModel.name }}</strong></td>
+            <td class="text-muted">{{ subModel.machineClass || '-' }}</td>
+            <td>{{ subModel.horsePower || '-' }}</td>
+            <td>{{ subModel.capacity || '-' }}</td>
+            <td>
+              <span class="status-pill" [class.active]="subModel.active" [class.inactive]="!subModel.active">
+                {{ subModel.active ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+            <td style="text-align: right;">
+              <button class="btn-sm btn-outline" (click)="openEditSubModelModal(subModel)">Edit</button>
+              <button class="btn-sm btn-warning" (click)="toggleSubModelStatus(subModel)">{{ subModel.active ?
+                'Deactivate' : 'Activate' }}</button>
+              <button class="btn-sm btn-danger" (click)="deleteSubModel(subModel)">Delete</button>
+            </td>
+          </tr>
+          <tr *ngIf="filteredSubModels.length === 0">
+            <td colspan="9" class="empty-state">No Sub Models found.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <!-- Pagination Controls -->
     <div class="pagination-footer" *ngIf="totalRecords > 0">
       <div class="pagination-info">
-        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords }}</span> records
+        Showing <span>{{ startRecordIndex }}</span> to <span>{{ endRecordIndex }}</span> of <span>{{ totalRecords
+          }}</span> records
       </div>
       <div class="pagination-actions">
         <div class="page-size-selector">
@@ -250,10 +268,13 @@
         </div>
         <div class="pagination-nav">
           <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(1)" title="First Page">«</button>
-          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)" title="Previous Page">‹</button>
+          <button class="page-btn" [disabled]="currentPage === 1" (click)="setPage(currentPage - 1)"
+            title="Previous Page">‹</button>
           <span class="page-badge">Page {{ currentPage }} of {{ totalPages }}</span>
-          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)" title="Next Page">›</button>
-          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)" title="Last Page">»</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(currentPage + 1)"
+            title="Next Page">›</button>
+          <button class="page-btn" [disabled]="currentPage === totalPages" (click)="setPage(totalPages)"
+            title="Last Page">»</button>
         </div>
       </div>
     </div>
@@ -278,7 +299,8 @@
         <div *ngIf="modalType === 'TYPE'">
           <div class="form-group">
             <label>Name *</label>
-            <input type="text" class="form-control" [(ngModel)]="typeForm.name" placeholder="e.g. Machinery, Car, Auto" />
+            <input type="text" class="form-control" [(ngModel)]="typeForm.name"
+              placeholder="e.g. Machinery, Car, Auto" />
           </div>
           <div class="form-group">
             <label>Code *</label>
@@ -286,12 +308,14 @@
           </div>
           <div class="form-group">
             <label>Description</label>
-            <input type="text" class="form-control" [(ngModel)]="typeForm.description" placeholder="e.g. Drive passengers" />
+            <input type="text" class="form-control" [(ngModel)]="typeForm.description"
+              placeholder="e.g. Drive passengers" />
           </div>
           <div class="form-group">
             <label>Upload Vehicle Icon / Image</label>
             <div class="file-upload-box">
-              <input type="file" #typeFileInput (change)="onIconFileSelected($event, 'TYPE')" accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
+              <input type="file" #typeFileInput (change)="onIconFileSelected($event, 'TYPE')"
+                accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
               <button type="button" class="btn-choose-file" (click)="typeFileInput.click()">
                 <span class="upload-icon">📁</span> Choose File
               </button>
@@ -307,13 +331,16 @@
                 <span class="preview-title">{{ getFileName(typeForm.iconUrl) || 'Icon Preview' }}</span>
                 <span class="preview-badge">Uploaded Image</span>
               </div>
-              <button type="button" class="btn-remove-img" (click)="removeTypeIcon()" title="Remove Image">Remove Image</button>
+              <button type="button" class="btn-remove-img" (click)="removeTypeIcon()" title="Remove Image">Remove
+                Image</button>
             </div>
             <span class="field-hint">Upload photo/icon image for this vehicle type.</span>
           </div>
           <div class="form-group">
             <label>Display Order</label>
-            <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()" (input)="limitOrder($event)" [ngModel]="typeForm.displayOrder" (ngModelChange)="typeForm.displayOrder = normalizeOrder($event)" />
+            <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()"
+              (input)="limitOrder($event)" [ngModel]="typeForm.displayOrder"
+              (ngModelChange)="typeForm.displayOrder = normalizeOrder($event)" />
           </div>
           <div class="form-group checkbox-group">
             <label><input type="checkbox" [(ngModel)]="typeForm.active" /> Active Category</label>
@@ -330,7 +357,8 @@
           </div>
           <div class="form-group">
             <label>Model Name *</label>
-            <input type="text" class="form-control" [(ngModel)]="modelForm.name" placeholder="e.g. Prime SUV, 7 Seater, Backhoe" />
+            <input type="text" class="form-control" [(ngModel)]="modelForm.name"
+              placeholder="e.g. Prime SUV, 7 Seater, Backhoe" />
           </div>
           <div class="form-group">
             <label>Code</label>
@@ -338,11 +366,13 @@
           </div>
           <div class="form-group">
             <label>Description</label>
-            <input class="form-control" type="text" [(ngModel)]="modelForm.description" placeholder="e.g. Backhoe Loader Equipment" />
+            <input class="form-control" type="text" [(ngModel)]="modelForm.description"
+              placeholder="e.g. Backhoe Loader Equipment" />
           </div>
           <div class="form-group">
             <div class="product-heading"><label>Booking product</label>
-            <a href="/products" target="_blank" rel="noopener">Manage products</a></div>
+              <a href="/products" target="_blank" rel="noopener">Manage products</a>
+            </div>
             <select class="form-control" [(ngModel)]="modelForm.productId">
               <option [ngValue]="null">Match by model name or code</option>
               <option *ngFor="let p of products" [ngValue]="p.id">{{ p.name }} · {{ p.code }}</option>
@@ -351,12 +381,14 @@
           </div>
           <div class="form-group">
             <label>Seats (passenger vehicles)</label>
-            <input type="number" min="1" step="1" class="form-control" [(ngModel)]="modelForm.seatCount" placeholder="5 or 7" />
+            <input type="number" min="1" step="1" class="form-control" [(ngModel)]="modelForm.seatCount"
+              placeholder="5 or 7" />
           </div>
           <div class="form-group">
             <label>Upload Model Icon / Image</label>
             <div class="file-upload-box">
-              <input type="file" #modelFileInput (change)="onIconFileSelected($event, 'MODEL')" accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
+              <input type="file" #modelFileInput (change)="onIconFileSelected($event, 'MODEL')"
+                accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
               <button type="button" class="btn-choose-file" (click)="modelFileInput.click()">
                 <span class="upload-icon">📁</span> Choose File
               </button>
@@ -372,13 +404,16 @@
                 <span class="preview-title">{{ getFileName(modelForm.iconUrl) || 'Model Icon Preview' }}</span>
                 <span class="preview-badge">Uploaded Image</span>
               </div>
-              <button type="button" class="btn-remove-img" (click)="removeModelIcon()" title="Remove Image">Remove Image</button>
+              <button type="button" class="btn-remove-img" (click)="removeModelIcon()" title="Remove Image">Remove
+                Image</button>
             </div>
             <span class="field-hint">Upload model photo/icon image (PNG / JPG).</span>
           </div>
           <div class="form-group">
             <label>Display Order</label>
-            <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()" (input)="limitOrder($event)" [ngModel]="modelForm.displayOrder" (ngModelChange)="modelForm.displayOrder = normalizeOrder($event)" />
+            <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()"
+              (input)="limitOrder($event)" [ngModel]="modelForm.displayOrder"
+              (ngModelChange)="modelForm.displayOrder = normalizeOrder($event)" />
           </div>
           <div class="form-group checkbox-group">
             <label><input type="checkbox" [(ngModel)]="modelForm.active" /> Active Model</label>
@@ -390,7 +425,8 @@
           <div class="form-row" style="display: flex; gap: 12px;">
             <div class="form-group" style="flex: 1;">
               <label>Vehicle Type *</label>
-              <select class="form-control" [ngModel]="subModelForm.vehicleTypeId" (ngModelChange)="onSubModelTypeChange($event)">
+              <select class="form-control" [ngModel]="subModelForm.vehicleTypeId"
+                (ngModelChange)="onSubModelTypeChange($event)">
                 <option *ngFor="let t of vehicleTypes" [value]="t.id">{{ t.name }}</option>
               </select>
             </div>
@@ -403,12 +439,14 @@
           </div>
           <div class="form-group">
             <label>Sub Model Name *</label>
-            <input type="text" class="form-control" [(ngModel)]="subModelForm.name" placeholder="e.g. JCB 3DX, CAT 424B2" />
+            <input type="text" class="form-control" [(ngModel)]="subModelForm.name"
+              placeholder="e.g. JCB 3DX, CAT 424B2" />
           </div>
           <div class="form-group">
             <label>Upload Equipment Photo / Image</label>
             <div class="file-upload-box">
-              <input type="file" #subModelFileInput (change)="onIconFileSelected($event, 'SUB_MODEL')" accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
+              <input type="file" #subModelFileInput (change)="onIconFileSelected($event, 'SUB_MODEL')"
+                accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
               <button type="button" class="btn-choose-file" (click)="subModelFileInput.click()">
                 <span class="upload-icon">📁</span> Choose File
               </button>
@@ -424,18 +462,21 @@
                 <span class="preview-title">{{ getFileName(subModelForm.iconUrl) || 'Equipment Photo Preview' }}</span>
                 <span class="preview-badge">Uploaded Image</span>
               </div>
-              <button type="button" class="btn-remove-img" (click)="removeSubModelIcon()" title="Remove Image">Remove Image</button>
+              <button type="button" class="btn-remove-img" (click)="removeSubModelIcon()" title="Remove Image">Remove
+                Image</button>
             </div>
             <span class="field-hint">Upload equipment photo (PNG / JPG).</span>
           </div>
           <div class="form-row" style="display: flex; gap: 12px;">
             <div class="form-group" style="flex: 1;">
               <label>Manufacturer</label>
-              <input type="text" class="form-control" [(ngModel)]="subModelForm.manufacturer" placeholder="e.g. JCB, Caterpillar" />
+              <input type="text" class="form-control" [(ngModel)]="subModelForm.manufacturer"
+                placeholder="e.g. JCB, Caterpillar" />
             </div>
             <div class="form-group" style="flex: 1;">
               <label>Machine Class</label>
-              <input type="text" class="form-control" [(ngModel)]="subModelForm.machineClass" placeholder="e.g. Backhoe Loader" />
+              <input type="text" class="form-control" [(ngModel)]="subModelForm.machineClass"
+                placeholder="e.g. Backhoe Loader" />
             </div>
           </div>
           <div class="form-row" style="display: flex; gap: 12px;">
@@ -451,11 +492,14 @@
           <div class="form-row" style="display: flex; gap: 12px;">
             <div class="form-group" style="flex: 1;">
               <label>Fuel Type</label>
-              <input type="text" class="form-control" [(ngModel)]="subModelForm.fuelType" placeholder="DIESEL, PETROL, ELECTRIC" />
+              <input type="text" class="form-control" [(ngModel)]="subModelForm.fuelType"
+                placeholder="DIESEL, PETROL, ELECTRIC" />
             </div>
             <div class="form-group" style="flex: 1;">
               <label>Display Order</label>
-              <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()" (input)="limitOrder($event)" [ngModel]="subModelForm.displayOrder" (ngModelChange)="subModelForm.displayOrder = normalizeOrder($event)" />
+              <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()"
+                (input)="limitOrder($event)" [ngModel]="subModelForm.displayOrder"
+                (ngModelChange)="subModelForm.displayOrder = normalizeOrder($event)" />
             </div>
           </div>
           <div class="form-group checkbox-group">
@@ -465,17 +509,20 @@
       </div>
 
       <div *ngIf="preparingIcon" role="status">Uploading image?</div>
-    <div class="modal-footer">
+      <div class="modal-footer">
         <button class="btn-secondary" [disabled]="isSaving" (click)="closeModal()">Cancel</button>
-        <button *ngIf="modalType === 'TYPE'" class="btn-primary" [disabled]="isSaving || preparingIcon" (click)="saveType()">
+        <button *ngIf="modalType === 'TYPE'" class="btn-primary" [disabled]="isSaving || preparingIcon"
+          (click)="saveType()">
           <span *ngIf="isSaving" class="spinner-sm"></span>
           {{ isSaving ? 'Processing...' : 'Save Type' }}
         </button>
-        <button *ngIf="modalType === 'MODEL'" class="btn-primary" [disabled]="isSaving || preparingIcon" (click)="saveModel()">
+        <button *ngIf="modalType === 'MODEL'" class="btn-primary" [disabled]="isSaving || preparingIcon"
+          (click)="saveModel()">
           <span *ngIf="isSaving" class="spinner-sm"></span>
           {{ isSaving ? 'Processing...' : 'Save Model' }}
         </button>
-        <button *ngIf="modalType === 'SUB_MODEL'" class="btn-primary" [disabled]="isSaving || preparingIcon" (click)="saveSubModel()">
+        <button *ngIf="modalType === 'SUB_MODEL'" class="btn-primary" [disabled]="isSaving || preparingIcon"
+          (click)="saveSubModel()">
           <span *ngIf="isSaving" class="spinner-sm"></span>
           {{ isSaving ? 'Processing...' : 'Save Sub Model' }}
         </button>

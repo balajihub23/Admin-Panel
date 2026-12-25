@@ -1,4 +1,6 @@
-import { Component, OnInit, Output, EventEmitter, HostListener, ElementRef, inject } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectorRef, DestroyRef, Component, OnInit, Output, EventEmitter, HostListener, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '../../shared/services/auth.service';
@@ -38,44 +40,11 @@ export class TopbarComponent implements OnInit {
   userRole: string = 'ADMIN';
   userEmail: string = 'admin@rentron.com';
 
-  notifications: TopbarNotification[] = [
-    {
-      id: 1,
-      title: 'New Vehicle Registration',
-      desc: 'TN 09 BK 8842 submitted for review (JCB 3DX EcoXcellence)',
-      time: 'Just now',
-      unread: true,
-      deepLink: '/vehicles',
-      notificationType: 'VEHICLE'
-    },
-    {
-      id: 2,
-      title: 'Driver Approval Pending',
-      desc: 'Robert G. uploaded verification documents',
-      time: '1 hr ago',
-      unread: true,
-      deepLink: '/partners',
-      notificationType: 'PARTNER'
-    },
-    {
-      id: 3,
-      title: 'New Booking Request',
-      desc: 'JCB 3DX requested by John Doe',
-      time: '2 hrs ago',
-      unread: true,
-      deepLink: '/bookings',
-      notificationType: 'BOOKING'
-    },
-    {
-      id: 4,
-      title: 'Payment Confirmed',
-      desc: '₹45,000 received for Booking #4301',
-      time: '3 hrs ago',
-      unread: false,
-      deepLink: '/payments',
-      notificationType: 'PAYMENT'
-    }
-  ];
+  notifications: TopbarNotification[] = [];
+  inboxStatus = '';
+  private inboxRequest?: Subscription;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly view = inject(ChangeDetectorRef);
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
@@ -104,9 +73,16 @@ export class TopbarComponent implements OnInit {
   }
 
   loadRealNotifications(): void {
-    this.notificationService.getMyNotifications().subscribe({
+    this.inboxRequest?.unsubscribe();
+    this.notifications = [];
+    this.inboxStatus = 'Loading notifications…';
+    this.inboxRequest = this.notificationService.getMyNotifications().pipe(
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe({
       next: (res) => {
-        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+        const valid = res?.success && Array.isArray(res.data);
+        this.inboxStatus = valid ? '' : 'Unable to load notifications. Please try again.';
+        if (valid) {
           const apiNotifications: TopbarNotification[] = res.data.map((item: any) => ({
             id: item.id,
             title: item.title || 'Notification',
@@ -118,8 +94,8 @@ export class TopbarComponent implements OnInit {
           }));
           this.notifications = apiNotifications;
         }
-      },
-      error: (err) => console.warn('Notification fetch warning:', err)
+        this.view.markForCheck();
+      }
     });
   }
 

@@ -78,6 +78,10 @@ export class VehicleMasterService {
   private cachedModels: ApiResponse<VehicleModel[]> | null = null;
   private cachedSubModels: ApiResponse<VehicleSubModel[]> | null = null;
 
+  applyChennaiRates() {
+    return this.http.post<{message: string}>(this.baseUrl + '/chennai-rates', {});
+  }
+
   importCatalog() {
     return this.http.post<{message: string}>(this.baseUrl + '/import-catalog', {}).pipe(
       tap(() => this.clearCache())

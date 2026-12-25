@@ -69,8 +69,26 @@ export class VehicleMasterListComponent implements OnInit {
   productName(id:number) {return this.products.find(p=>p.id===id)?.name || 'Unavailable product';}
   importing = false;
 
+  applyChennaiRates(): void {
+    if (this.importing || !confirm('Replace existing catalog fares, including custom prices, with Chennai estimates? This resets booking fees and equipment operator and extra-hour charges. Taxes and activation settings are preserved.')) return;
+    this.importing = true;
+    this.masterService.applyChennaiRates().subscribe({
+      next: result => {
+        this.importing = false;
+        this.toastService.showSuccess(result.message);
+        this.refreshCatalog();
+        this.view.markForCheck();
+      },
+      error: () => {
+        this.importing = false;
+        this.toastService.showError('Could not update Chennai rates.');
+        this.view.markForCheck();
+      }
+    });
+  }
+
   importCatalog(): void {
-    if (this.importing || !confirm('Import 72 vehicle models and images? New products will be active with prices calculated from current rates. Existing rates will stay unchanged.')) return;
+    if (this.importing || !confirm('Import 72 vehicle models and images? Missing products and prices will be restored using current rates or Rentron defaults. Existing rates and activation settings will stay unchanged.')) return;
     this.importing = true;
     this.masterService.importCatalog().subscribe({
       next: result => {
