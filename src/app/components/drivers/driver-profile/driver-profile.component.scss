@@ -25,7 +25,8 @@
 
   .profile-layout {
     display: grid;
-    grid-template-columns: 340px 1fr;
+    grid-template-columns: 340px minmax(0, 1fr);
+    @media (max-width: 1180px) { grid-template-columns: minmax(0, 1fr); }
     gap: 24px;
     align-items: start;
   }
@@ -43,6 +44,7 @@
       align-items: center;
 
       .avatar-large {
+        flex: none;
         width: 64px;
         height: 64px;
         border-radius: 50%;
@@ -54,6 +56,8 @@
       }
 
       .identity-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -66,6 +70,8 @@
         }
 
         .meta-row {
+          flex-wrap: wrap;
+          .id-tag, .status-indicator { white-space: nowrap; }
           display: flex;
           align-items: center;
           gap: 8px;
@@ -113,12 +119,14 @@
         }
 
         .label {
+          flex-shrink: 0;
           color: #64748b;
           font-weight: 500;
           width: 90px;
         }
 
         .value {
+          overflow-wrap: anywhere;
           color: #1e293b;
           font-weight: 600;
         }
@@ -169,6 +177,11 @@
     gap: 24px;
 
     .stats-grid {
+      @media (max-width: 680px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        .stat-card { grid-column: 1 / -1 !important; }
+      }
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 24px;
@@ -441,6 +454,8 @@
 
 /* --- Pending Vehicle Alert & 'i' Button Styles --- */
 .pending-vehicle-alert-banner {
+  flex-wrap: wrap;
+  gap: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -453,6 +468,8 @@
   margin-bottom: 8px;
 
   .banner-left {
+    flex: 1 1 420px;
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -521,6 +538,7 @@
   transition: all 0.2s;
 
   .info-icon-circle {
+    flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -563,6 +581,8 @@
   padding: 16px;
 
   .driver-vehicle-item {
+    flex-wrap: wrap;
+    gap: 14px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -579,11 +599,15 @@
     }
 
     .v-main-info {
+      flex: 1 1 410px;
+      min-width: 0;
+      overflow-wrap: anywhere;
       display: flex;
       flex-direction: column;
       gap: 8px;
 
       .v-header-row {
+        flex-wrap: wrap;
         display: flex;
         align-items: center;
         gap: 10px;
@@ -608,7 +632,7 @@
       .v-meta-grid {
         display: flex;
         flex-wrap: wrap;
-        gap: 16px;
+        gap: 6px 16px;
         font-size: 12px;
         color: #475569;
 
@@ -652,6 +676,9 @@
     }
 
     .v-actions-col {
+      margin-left: auto;
+      flex-wrap: wrap;
+      button { white-space: nowrap; min-height: 36px; }
       display: flex;
       align-items: center;
       gap: 8px;
