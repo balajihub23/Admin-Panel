@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Component, OnInit, ViewChild, ElementRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -214,16 +215,12 @@ export class SupportListComponent implements OnInit {
     if (file) {
       this.documentService.uploadDocument(file, 'SUPPORT_MESSAGE', this.selectedTicket.id, 'SUPPORT_CHAT_ATTACHMENT').subscribe({
         next: (res) => {
-          let attachmentUrl = previewUrl;
-          let attachmentName = fileName;
-          if (res && res.data) {
-            attachmentUrl = this.documentService.downloadDocumentUrl(res.data.id);
-            attachmentName = res.data.fileName || fileName;
-          }
-          this.executeSendMessage(text, attachmentUrl, attachmentName);
+          if (!res?.data?.id) { alert('Attachment upload failed. Please retry.'); return; }
+          this.executeSendMessage(text, '/api/v1/documents/download/' + res.data.id, fileName);
         },
         error: () => {
-          this.executeSendMessage(text, previewUrl, fileName);
+          this.replyMessageText = text;
+          alert('Attachment upload failed. Select the file again to retry.');
         }
       });
     } else {
@@ -291,7 +288,12 @@ export class SupportListComponent implements OnInit {
     }
   }
 
+  attachmentSrc(url?:string):string {
+    return url?.startsWith('/api/v1/documents/download/') ? environment.serverApi + url : url || '';
+  }
+
   openImageZoom(url: string): void {
+    url = this.attachmentSrc(url);
     this.zoomedImageUrl = url;
   }
 

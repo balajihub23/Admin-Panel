@@ -217,7 +217,7 @@
       @if (selectedTicket?.attachmentUrl) {
         <div class="summary-attachment" (click)="openImageZoom(selectedTicket!.attachmentUrl!)">
           <span class="att-label">📎 Attachment:</span>
-          <img [src]="selectedTicket?.attachmentUrl" alt="Ticket Attachment" class="summary-att-img" />
+          <img [src]="attachmentSrc(selectedTicket?.attachmentUrl)" alt="Ticket Attachment" class="summary-att-img" />
         </div>
       }
     </div>
@@ -246,7 +246,7 @@
             <!-- Attachment Image inside message -->
             @if (msg.attachmentUrl) {
               <div class="msg-img-container" (click)="openImageZoom(msg.attachmentUrl)">
-                <img [src]="msg.attachmentUrl" [alt]="msg.attachmentName || 'Image'" class="msg-attached-img" />
+                <img [src]="attachmentSrc(msg.attachmentUrl)" [alt]="msg.attachmentName || 'Image'" class="msg-attached-img" />
               </div>
             }
 

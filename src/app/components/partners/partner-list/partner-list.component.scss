@@ -652,13 +652,11 @@
 }
 
 .card-actions {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  width: 140px;
+  margin-top: 14px;
 
   .btn-approve {
     background: #22c55e;

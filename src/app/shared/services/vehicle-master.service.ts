@@ -78,6 +78,12 @@ export class VehicleMasterService {
   private cachedModels: ApiResponse<VehicleModel[]> | null = null;
   private cachedSubModels: ApiResponse<VehicleSubModel[]> | null = null;
 
+  importCatalog() {
+    return this.http.post<{message: string}>(this.baseUrl + '/import-catalog', {}).pipe(
+      tap(() => this.clearCache())
+    );
+  }
+
   clearCache(): void {
     this.cachedTypes = null;
     this.cachedModels = null;
@@ -104,14 +110,37 @@ export class VehicleMasterService {
     return this.http.get<ApiResponse<VehicleType>>(`${this.baseUrl}/types/${id}`);
   }
 
+  // GET returns both database and API field names, sometimes including two large icons.
+  uploadIcon(file: File): Observable<ApiResponse<string>> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<ApiResponse<string>>(this.baseUrl + '/icon', form);
+  }
+
+  private writeBody(item: VehicleType | VehicleModel | VehicleSubModel) {
+    const {name, code, description, displayOrder, active, iconUrl} = item;
+    // An omitted icon keeps the stored legacy image. An empty string removes it.
+    const common = {name, code, description, displayOrder, active,
+      iconUrl: iconUrl?.startsWith('data:') ? undefined : iconUrl};
+    if ('vehicleModelId' in item) {
+      const {vehicleModelId, manufacturer, machineClass, horsePower, capacity, fuelType} = item;
+      return {...common, vehicleModelId, manufacturer, machineClass, horsePower, capacity, fuelType};
+    }
+    if ('vehicleTypeId' in item) {
+      const {vehicleTypeId, productId, seatCount} = item;
+      return {...common, vehicleTypeId, productId, seatCount};
+    }
+    return common;
+  }
+
   createVehicleType(type: VehicleType): Observable<ApiResponse<VehicleType>> {
     this.clearCache();
-    return this.http.post<ApiResponse<VehicleType>>(`${this.baseUrl}/types`, type);
+    return this.http.post<ApiResponse<VehicleType>>(`${this.baseUrl}/types`, this.writeBody(type));
   }
 
   updateVehicleType(id: number, type: VehicleType): Observable<ApiResponse<VehicleType>> {
     this.clearCache();
-    return this.http.put<ApiResponse<VehicleType>>(`${this.baseUrl}/types/${id}`, type);
+    return this.http.put<ApiResponse<VehicleType>>(`${this.baseUrl}/types/${id}`, this.writeBody(type));
   }
 
   changeVehicleTypeStatus(id: number, active: boolean): Observable<ApiResponse<VehicleType>> {
@@ -152,12 +181,12 @@ export class VehicleMasterService {
 
   createModel(model: VehicleModel): Observable<ApiResponse<VehicleModel>> {
     this.clearCache();
-    return this.http.post<ApiResponse<VehicleModel>>(`${this.baseUrl}/models`, model);
+    return this.http.post<ApiResponse<VehicleModel>>(`${this.baseUrl}/models`, this.writeBody(model));
   }
 
   updateModel(id: number, model: VehicleModel): Observable<ApiResponse<VehicleModel>> {
     this.clearCache();
-    return this.http.put<ApiResponse<VehicleModel>>(`${this.baseUrl}/models/${id}`, model);
+    return this.http.put<ApiResponse<VehicleModel>>(`${this.baseUrl}/models/${id}`, this.writeBody(model));
   }
 
   changeModelStatus(id: number, active: boolean): Observable<ApiResponse<VehicleModel>> {
@@ -198,12 +227,12 @@ export class VehicleMasterService {
 
   createSubModel(subModel: VehicleSubModel): Observable<ApiResponse<VehicleSubModel>> {
     this.clearCache();
-    return this.http.post<ApiResponse<VehicleSubModel>>(`${this.baseUrl}/sub-models`, subModel);
+    return this.http.post<ApiResponse<VehicleSubModel>>(`${this.baseUrl}/sub-models`, this.writeBody(subModel));
   }
 
   updateSubModel(id: number, subModel: VehicleSubModel): Observable<ApiResponse<VehicleSubModel>> {
     this.clearCache();
-    return this.http.put<ApiResponse<VehicleSubModel>>(`${this.baseUrl}/sub-models/${id}`, subModel);
+    return this.http.put<ApiResponse<VehicleSubModel>>(`${this.baseUrl}/sub-models/${id}`, this.writeBody(subModel));
   }
 
   changeSubModelStatus(id: number, active: boolean): Observable<ApiResponse<VehicleSubModel>> {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
@@ -84,6 +84,22 @@ export class DriverProfileComponent implements OnInit {
     });
   }
 
+  private view = inject(ChangeDetectorRef);
+  private unavailableImages = new Set<string>();
+
+  insuranceDocument(url: string) {
+    const id = url.match(/\/documents\/download\/(\d+)(?:[?#]|$)/)?.[1];
+    const metadata = id ? this.documents.find(doc => String(doc.id) === id) : undefined;
+    const name = metadata?.fileName || 'Insurance policy';
+    const pdf = /pdf/i.test(metadata?.fileType || '') || /\.pdf(?:[?#]|$)/i.test(url) ||
+      /\.pdf$/i.test(name) || url.startsWith('data:application/pdf');
+    return { url, fileName: name, fileType: pdf || this.unavailableImages.has(url) ? 'Document' : 'image' };
+  }
+
+  insuranceUnavailable(url: string): void {
+    this.unavailableImages.add(url);
+  }
+
   loadDriverVehicles(): void {
     const dId = this.driverId;
     const uId = this.driver?.userId;
@@ -142,7 +158,7 @@ export class DriverProfileComponent implements OnInit {
       documents: {
         rcFront: { name: 'RC_Front.png', url: isValidUrl(item.rcFrontUrl) ? item.rcFrontUrl : '', status: isValidUrl(item.rcFrontUrl) ? 'VERIFIED' : 'NOT_UPLOADED' },
         rcBack: { name: 'RC_Back.png', url: isValidUrl(item.rcBackUrl) ? item.rcBackUrl : '', status: isValidUrl(item.rcBackUrl) ? 'VERIFIED' : 'NOT_UPLOADED' },
-        insurance: { name: 'Insurance_Policy.pdf', url: isValidUrl(item.insuranceUrl) ? item.insuranceUrl : '', status: isValidUrl(item.insuranceUrl) ? 'VERIFIED' : 'NOT_UPLOADED' },
+        insurance: { policyNumber: item.insurancePolicyNumber, provider: item.insuranceProvider, name: 'Insurance policy', url: isValidUrl(item.insuranceUrl) ? item.insuranceUrl : '', status: isValidUrl(item.insuranceUrl) ? 'VERIFIED' : 'NOT_UPLOADED' },
         photos: {
           front: isValidUrl(item.frontPhotoUrl) ? item.frontPhotoUrl : '',
           side: isValidUrl(item.sidePhotoUrl) ? item.sidePhotoUrl : '',
@@ -158,6 +174,7 @@ export class DriverProfileComponent implements OnInit {
       return s === 'UNDER_REVIEW' || s === 'PENDING' || s === 'PENDING_VERIFICATION';
     };
 
+    this.view.markForCheck();
     this.pendingVehicles = this.driverVehicles.filter(v => isPending(v.status));
     this.hasPendingVehicle = this.pendingVehicles.length > 0;
   }
@@ -207,6 +224,7 @@ export class DriverProfileComponent implements OnInit {
       next: (res) => {
         if (res.success && res.data) {
           this.documents = res.data;
+          this.view.markForCheck();
         }
       },
       error: (err) => console.error('Error loading documents:', err)
@@ -232,7 +250,7 @@ export class DriverProfileComponent implements OnInit {
   }
 
   isImageDocument(doc: any): boolean {
-    if (!doc) return false;
+    if (!doc || this.unavailableImages.has(doc.url)) return false;
     const fType = (doc.fileType || '').toLowerCase();
     const fName = (doc.fileName || '').toLowerCase();
     const url = (doc.url || '').toLowerCase();

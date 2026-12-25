@@ -43,6 +43,7 @@ export class FileUploaderComponent implements OnChanges {
       if (curr === null && prev !== null) {
         // Parent explicitly cleared: reset upload state
         this.selectedFile = null;
+        if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
         this.previewUrl = null;
         this.uploadedDocId = null;
         this.uploadError = '';
@@ -84,16 +85,8 @@ export class FileUploaderComponent implements OnChanges {
     this.selectedFile = file;
     this.uploadError = '';
 
-    // Generate local preview if it is an image
-    if (file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.previewUrl = reader.result as string;
-      };
-      reader.readAsDataURL(file);
-    } else {
-      this.previewUrl = null;
-    }
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+    this.previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
 
     // Trigger immediate upload with temporary entity ID 0
     this.isUploading = true;
@@ -124,6 +117,7 @@ export class FileUploaderComponent implements OnChanges {
     
     // Reset local and preloaded states
     this.selectedFile = null;
+    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
     this.previewUrl = null;
     this.uploadedDocId = null;
     this.initialFileName = null;

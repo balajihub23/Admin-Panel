@@ -6,6 +6,9 @@
       <p class="subtitle">Manage dynamic vehicle categories, equipment models, and sub-models for driver registrations & customer bookings.</p>
     </div>
     <div class="header-actions">
+      <button class="btn-secondary" [disabled]="importing" (click)="importCatalog()">
+        {{ importing ? 'Importing…' : 'Import Rentron catalog' }}
+      </button>
       <button *ngIf="activeTab === 'TYPES'" class="btn-primary" (click)="openAddTypeModal()">
         + Add Vehicle Type
       </button>
@@ -49,7 +52,7 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>Icon</th>
+            <th>Image</th>
             <th>Name</th>
             <th>Code</th>
             <th>Description</th>
@@ -62,10 +65,7 @@
           <tr *ngFor="let type of paginatedTypes">
           <td>
             <div class="icon-avatar">
-              <img *ngIf="type.iconUrl" [src]="type.iconUrl" (error)="onImgError($event)" class="thumb-img" alt="icon" />
-              <span class="emoji-icon">
-                {{ type.code === 'CAR' || type.name === 'Car' ? '🚗' : (type.code === 'AUTO' || type.name === 'Auto' ? '🛺' : (type.code === 'BIKE' || type.name === 'Bike' ? '🏍️' : '🚜')) }}
-              </span>
+              <img [src]="iconSource(type.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
             </div>
           </td>
           <td><strong>{{ type.name }}</strong></td>
@@ -119,7 +119,7 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>Icon</th>
+            <th>Image</th>
             <th>Vehicle Type</th>
             <th>Model Name</th>
             <th>Code</th>
@@ -133,8 +133,7 @@
           <tr *ngFor="let model of paginatedModels">
           <td>
             <div class="icon-avatar">
-              <img *ngIf="model.iconUrl" [src]="model.iconUrl" (error)="onImgError($event)" class="thumb-img" alt="icon" />
-              <span class="emoji-icon">📦</span>
+              <img [src]="iconSource(model.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
             </div>
           </td>
           <td><span class="badge badge-type">{{ model.vehicleTypeName || 'Category' }}</span></td>
@@ -195,7 +194,7 @@
       <table class="data-table">
         <thead>
           <tr>
-            <th>Icon</th>
+            <th>Image</th>
             <th>Vehicle Type</th>
             <th>Model</th>
             <th>Sub Model / Equipment</th>
@@ -210,8 +209,7 @@
           <tr *ngFor="let subModel of paginatedSubModels">
           <td>
             <div class="icon-avatar">
-              <img *ngIf="subModel.iconUrl" [src]="subModel.iconUrl" (error)="onImgError($event)" class="thumb-img" alt="equipment" />
-              <span class="emoji-icon">🚜</span>
+              <img [src]="iconSource(subModel.iconUrl)" (error)="onImgError($event)" class="thumb-img" alt="" />
             </div>
           </td>
           <td><span class="badge badge-type">{{ subModel.vehicleTypeName || '-' }}</span></td>
@@ -293,7 +291,7 @@
           <div class="form-group">
             <label>Upload Vehicle Icon / Image</label>
             <div class="file-upload-box">
-              <input type="file" #typeFileInput (change)="onIconFileSelected($event, 'TYPE')" accept="image/*" class="file-input-hidden" />
+              <input type="file" #typeFileInput (change)="onIconFileSelected($event, 'TYPE')" accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
               <button type="button" class="btn-choose-file" (click)="typeFileInput.click()">
                 <span class="upload-icon">📁</span> Choose File
               </button>
@@ -303,7 +301,7 @@
             <!-- Image Preview Box -->
             <div *ngIf="typeForm.iconUrl" class="preview-card">
               <div class="preview-img-box">
-                <img [src]="typeForm.iconUrl" (error)="onImgError($event)" alt="Vehicle Preview" />
+                <img [src]="iconSource(typeForm.iconUrl)" (error)="onImgError($event)" alt="Vehicle Preview" />
               </div>
               <div class="preview-details">
                 <span class="preview-title">{{ getFileName(typeForm.iconUrl) || 'Icon Preview' }}</span>
@@ -315,7 +313,7 @@
           </div>
           <div class="form-group">
             <label>Display Order</label>
-            <input type="number" class="form-control" [(ngModel)]="typeForm.displayOrder" />
+            <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()" (input)="limitOrder($event)" [ngModel]="typeForm.displayOrder" (ngModelChange)="typeForm.displayOrder = normalizeOrder($event)" />
           </div>
           <div class="form-group checkbox-group">
             <label><input type="checkbox" [(ngModel)]="typeForm.active" /> Active Category</label>
@@ -343,8 +341,8 @@
             <input class="form-control" type="text" [(ngModel)]="modelForm.description" placeholder="e.g. Backhoe Loader Equipment" />
           </div>
           <div class="form-group">
-            <label>Booking product</label>
-            <a href="/products" target="_blank" rel="noopener">Manage products</a>
+            <div class="product-heading"><label>Booking product</label>
+            <a href="/products" target="_blank" rel="noopener">Manage products</a></div>
             <select class="form-control" [(ngModel)]="modelForm.productId">
               <option [ngValue]="null">Match by model name or code</option>
               <option *ngFor="let p of products" [ngValue]="p.id">{{ p.name }} · {{ p.code }}</option>
@@ -358,7 +356,7 @@
           <div class="form-group">
             <label>Upload Model Icon / Image</label>
             <div class="file-upload-box">
-              <input type="file" #modelFileInput (change)="onIconFileSelected($event, 'MODEL')" accept="image/*" class="file-input-hidden" />
+              <input type="file" #modelFileInput (change)="onIconFileSelected($event, 'MODEL')" accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
               <button type="button" class="btn-choose-file" (click)="modelFileInput.click()">
                 <span class="upload-icon">📁</span> Choose File
               </button>
@@ -368,7 +366,7 @@
             <!-- Image Preview Box -->
             <div *ngIf="modelForm.iconUrl" class="preview-card">
               <div class="preview-img-box">
-                <img [src]="modelForm.iconUrl" (error)="onImgError($event)" alt="Model Preview" />
+                <img [src]="iconSource(modelForm.iconUrl)" (error)="onImgError($event)" alt="Model Preview" />
               </div>
               <div class="preview-details">
                 <span class="preview-title">{{ getFileName(modelForm.iconUrl) || 'Model Icon Preview' }}</span>
@@ -380,7 +378,7 @@
           </div>
           <div class="form-group">
             <label>Display Order</label>
-            <input type="number" class="form-control" [(ngModel)]="modelForm.displayOrder" />
+            <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()" (input)="limitOrder($event)" [ngModel]="modelForm.displayOrder" (ngModelChange)="modelForm.displayOrder = normalizeOrder($event)" />
           </div>
           <div class="form-group checkbox-group">
             <label><input type="checkbox" [(ngModel)]="modelForm.active" /> Active Model</label>
@@ -410,7 +408,7 @@
           <div class="form-group">
             <label>Upload Equipment Photo / Image</label>
             <div class="file-upload-box">
-              <input type="file" #subModelFileInput (change)="onIconFileSelected($event, 'SUB_MODEL')" accept="image/*" class="file-input-hidden" />
+              <input type="file" #subModelFileInput (change)="onIconFileSelected($event, 'SUB_MODEL')" accept="image/jpeg,image/png,image/webp" [disabled]="isSaving" class="file-input-hidden" />
               <button type="button" class="btn-choose-file" (click)="subModelFileInput.click()">
                 <span class="upload-icon">📁</span> Choose File
               </button>
@@ -420,7 +418,7 @@
             <!-- Image Preview Box -->
             <div *ngIf="subModelForm.iconUrl" class="preview-card">
               <div class="preview-img-box">
-                <img [src]="subModelForm.iconUrl" (error)="onImgError($event)" alt="Equipment Preview" />
+                <img [src]="iconSource(subModelForm.iconUrl)" (error)="onImgError($event)" alt="Equipment Preview" />
               </div>
               <div class="preview-details">
                 <span class="preview-title">{{ getFileName(subModelForm.iconUrl) || 'Equipment Photo Preview' }}</span>
@@ -457,7 +455,7 @@
             </div>
             <div class="form-group" style="flex: 1;">
               <label>Display Order</label>
-              <input type="number" class="form-control" [(ngModel)]="subModelForm.displayOrder" />
+              <input type="number" class="form-control" min="0" step="1" (keydown.-)="$event.preventDefault()" (input)="limitOrder($event)" [ngModel]="subModelForm.displayOrder" (ngModelChange)="subModelForm.displayOrder = normalizeOrder($event)" />
             </div>
           </div>
           <div class="form-group checkbox-group">
@@ -466,17 +464,18 @@
         </div>
       </div>
 
-      <div class="modal-footer">
+      <div *ngIf="preparingIcon" role="status">Uploading image?</div>
+    <div class="modal-footer">
         <button class="btn-secondary" [disabled]="isSaving" (click)="closeModal()">Cancel</button>
-        <button *ngIf="modalType === 'TYPE'" class="btn-primary" [disabled]="isSaving" (click)="saveType()">
+        <button *ngIf="modalType === 'TYPE'" class="btn-primary" [disabled]="isSaving || preparingIcon" (click)="saveType()">
           <span *ngIf="isSaving" class="spinner-sm"></span>
           {{ isSaving ? 'Processing...' : 'Save Type' }}
         </button>
-        <button *ngIf="modalType === 'MODEL'" class="btn-primary" [disabled]="isSaving" (click)="saveModel()">
+        <button *ngIf="modalType === 'MODEL'" class="btn-primary" [disabled]="isSaving || preparingIcon" (click)="saveModel()">
           <span *ngIf="isSaving" class="spinner-sm"></span>
           {{ isSaving ? 'Processing...' : 'Save Model' }}
         </button>
-        <button *ngIf="modalType === 'SUB_MODEL'" class="btn-primary" [disabled]="isSaving" (click)="saveSubModel()">
+        <button *ngIf="modalType === 'SUB_MODEL'" class="btn-primary" [disabled]="isSaving || preparingIcon" (click)="saveSubModel()">
           <span *ngIf="isSaving" class="spinner-sm"></span>
           {{ isSaving ? 'Processing...' : 'Save Sub Model' }}
         </button>

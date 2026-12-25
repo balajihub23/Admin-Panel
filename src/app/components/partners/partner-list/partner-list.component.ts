@@ -1,4 +1,5 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -72,6 +73,18 @@ export class PartnerListComponent implements OnInit {
 
   isLoading = false;
 
+  private view = inject(ChangeDetectorRef);
+  private queueRequest?: Subscription;
+  private listRequest?: Subscription;
+  private listFilter = { statusFilter: 'ALL', dateFilter: '', currentPage: 1 };
+  queueLoading = false;
+  queueError = false;
+
+  ngOnDestroy(): void {
+    this.queueRequest?.unsubscribe();
+    this.listRequest?.unsubscribe();
+  }
+
   ngOnInit(): void {
     this.loadPartners();
   }
@@ -97,7 +110,8 @@ export class PartnerListComponent implements OnInit {
 
   loadPartners(): void {
     this.isLoading = true;
-    this.partnerService.getPartners().subscribe({
+    this.listRequest?.unsubscribe();
+    this.listRequest = this.partnerService.getPartners().subscribe({
       next: (res) => {
         this.isLoading = false;
         if (res.success && res.data) {
@@ -108,26 +122,40 @@ export class PartnerListComponent implements OnInit {
           }
           this.buildCombinedList();
           this.calculateStats();
+          this.view.markForCheck();
         }
       },
       error: (err) => {
         this.isLoading = false;
+        this.view.markForCheck();
         console.error('Failed to load partners', err);
       }
     });
 
-    this.loadVerificationQueue();
+    if (this.viewMode === 'QUEUE') this.loadVerificationQueue();
   }
 
   loadVerificationQueue(): void {
-    const statusParam = this.statusFilter ? this.statusFilter : 'ALL';
-    this.partnerService.getVerificationQueue(statusParam, this.dateFilter).subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.verificationQueue = res.data;
+    this.queueRequest?.unsubscribe();
+    this.verificationQueue = [];
+    this.queueLoading = true;
+    this.queueError = false;
+    const status = this.statusFilter;
+    this.queueRequest = this.partnerService.getVerificationQueue(status, this.dateFilter).subscribe({
+      next: res => {
+        this.queueLoading = false;
+        this.queueError = !res.success || !Array.isArray(res.data);
+        if (!this.queueError) {
+          this.verificationQueue = res.data.filter((row: any) =>
+            status === 'ALL' || row.status === status || (status === 'ACTIVE' && row.status === 'ONLINE'));
         }
+        this.view.markForCheck();
       },
-      error: (err) => console.error('Failed to load verification queue', err)
+      error: () => {
+        this.queueLoading = false;
+        this.queueError = true;
+        this.view.markForCheck();
+      }
     });
   }
 
@@ -178,7 +206,7 @@ export class PartnerListComponent implements OnInit {
   }
 
   resetFilters(): void {
-    this.statusFilter = 'ALL';
+    this.statusFilter = this.viewMode === 'QUEUE' ? 'PENDING_VERIFICATION' : 'ALL';
     this.dateFilter = '';
     this.searchTerm = '';
     this.ratingFilter = 0;
@@ -189,9 +217,17 @@ export class PartnerListComponent implements OnInit {
   }
 
   toggleViewMode(mode: 'LIST' | 'QUEUE'): void {
+    if (this.viewMode === mode) return;
     this.viewMode = mode;
     if (mode === 'QUEUE') {
+      const { statusFilter, dateFilter, currentPage } = this;
+      this.listFilter = { statusFilter, dateFilter, currentPage };
+      this.statusFilter = 'PENDING_VERIFICATION';
+      this.dateFilter = '';
       this.loadVerificationQueue();
+    } else {
+      this.queueRequest?.unsubscribe();
+      Object.assign(this, this.listFilter);
     }
   }
 
@@ -219,10 +255,17 @@ export class PartnerListComponent implements OnInit {
     this.combinedPartners = list;
   }
 
+  private lastList?: any[];
+  private lastFilters = '';
+  private matches: any[] = [];
+
   filteredPartners(): any[] {
-    return this.combinedPartners.filter(p => {
-      // Search filter
-      const term = this.searchTerm ? this.searchTerm.toLowerCase() : '';
+    const term = this.searchTerm.trim().toLowerCase();
+    const filters = JSON.stringify([term, this.statusFilter, this.ratingFilter, this.dateFilter]);
+    if (this.lastList === this.combinedPartners && filters === this.lastFilters) return this.matches;
+    this.lastList = this.combinedPartners;
+    this.lastFilters = filters;
+    return this.matches = this.combinedPartners.filter(p => {
       const matchesSearch = !term ||
         (p.fullName && p.fullName.toLowerCase().includes(term)) ||
         (p.phone && p.phone.includes(term)) ||

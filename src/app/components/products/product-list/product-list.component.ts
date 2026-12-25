@@ -47,7 +47,7 @@ export class ProductListComponent implements OnInit {
   isSavingPricing = false;
 
   // Broken image tracker
-  private failedImages = new Set<string>();
+  readonly failedImages = new Set<string>();
 
   ngOnInit(): void {
     this.loadProducts();
@@ -183,32 +183,24 @@ export class ProductListComponent implements OnInit {
     return `${environment.serverApi}${url}`;
   }
 
-  getPrimaryImage(p: Product): string | null {
-    if (!p.imageUrl) return null;
-    const key = `prod_${p.id}_${p.imageUrl}`;
-    if (this.failedImages.has(key)) return null;
-
+  private gallery(raw: string): string[] {
+    const value = raw.trim();
     try {
-      const trimmed = p.imageUrl.trim();
-      let first = '';
-      if (trimmed.startsWith('[')) {
-        const arr = JSON.parse(trimmed);
-        first = arr.length > 0 ? arr[0] : '';
-      } else if (trimmed.includes(',') && !trimmed.startsWith('data:')) {
-        first = trimmed.split(',')[0].trim();
-      } else {
-        first = trimmed;
-      }
-      return first ? this.getImageUrl(first) : null;
+      const images: string[] = value.startsWith('[') ? JSON.parse(value)
+        : value.startsWith('data:') ? [value] : value.split(',');
+      return images.filter(url => typeof url === 'string' && url.trim())
+        .map(url => this.getImageUrl(url.trim()));
     } catch {
-      return this.getImageUrl(p.imageUrl);
+      return [];
     }
   }
 
-  handleImageError(p: Product): void {
-    if (p.imageUrl) {
-      this.failedImages.add(`prod_${p.id}_${p.imageUrl}`);
-    }
+  getPrimaryImage(p: Product): string | null {
+    return this.gallery(p.imageUrl || '').find(url => !this.failedImages.has(url)) || null;
+  }
+
+  handleImageError(url: string): void {
+    this.failedImages.add(url);
   }
 
   onFilesSelected(event: Event): void {
@@ -218,21 +210,20 @@ export class ProductListComponent implements OnInit {
     const files = Array.from(input.files);
     this.selectedRawFiles.push(...files);
 
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (e: any) => {
-        this.productImages.push(e.target.result);
-      };
-      reader.readAsDataURL(file);
-    });
+    this.productImages.push(...files.map(file => URL.createObjectURL(file)));
+    input.value = '';
   }
 
   removeImage(index: number): void {
-    this.productImages.splice(index, 1);
-    if (index < this.selectedRawFiles.length) {
-      this.selectedRawFiles.splice(index, 1);
+    const preview = this.productImages[index];
+    if (preview.startsWith('blob:')) {
+      const pendingIndex = this.productImages.slice(0,index).filter(url=>url.startsWith('blob:')).length;
+      this.selectedRawFiles.splice(pendingIndex,1);
+      URL.revokeObjectURL(preview);
     }
-    this.editingProduct.imageUrl = JSON.stringify(this.productImages);
+    this.productImages.splice(index,1);
+    this.editingProduct.imageUrl = JSON.stringify(this.productImages.filter(url=>!url.startsWith('blob:'))
+      .map(url=>url.startsWith(environment.serverApi + '/uploads/') ? url.slice(environment.serverApi.length) : url));
   }
 
   // --- Product Modal Controls ---
@@ -248,24 +239,12 @@ export class ProductListComponent implements OnInit {
     this.productImages = [];
     this.selectedRawFiles = [];
 
-    if (product.imageUrl) {
-      try {
-        const trimmed = product.imageUrl.trim();
-        if (trimmed.startsWith('[')) {
-          this.productImages = JSON.parse(trimmed).map((img: string) => this.getImageUrl(img));
-        } else if (trimmed.includes(',') && !trimmed.startsWith('data:')) {
-          this.productImages = trimmed.split(',').map(s => this.getImageUrl(s.trim()));
-        } else {
-          this.productImages = [this.getImageUrl(trimmed)];
-        }
-      } catch {
-        this.productImages = [this.getImageUrl(product.imageUrl)];
-      }
-    }
+    this.productImages = this.gallery(product.imageUrl || '');
     this.showModal = true;
   }
 
   closeModal(): void {
+    this.productImages.filter(url=>url.startsWith('blob:')).forEach(url=>URL.revokeObjectURL(url));
     this.showModal = false;
   }
 

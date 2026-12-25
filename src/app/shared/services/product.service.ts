@@ -60,7 +60,8 @@ export class ProductService {
 
   saveProduct(product: Product): Observable<any> {
     this.clearCache();
-    return this.http.post<any>(`${this.baseUrl}/api/v1/products`, product);
+    const payload = product.imageUrl?.includes('data:image/') ? {...product, imageUrl: undefined} : product;
+    return this.http.post<any>(this.baseUrl + '/api/v1/products', payload);
   }
 
   uploadProductImages(productId: number, files: File[]): Observable<any> {

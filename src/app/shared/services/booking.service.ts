@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
+import { Observable, of, Subject } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 
@@ -37,6 +37,9 @@ export interface Booking {
 })
 export class BookingService {
   private http = inject(HttpClient);
+  private listLoaded = new Subject<Booking[]>();
+  readonly listLoaded$ = this.listLoaded.asObservable();
+
   unmatched() {
     return this.http.get<{id:number,reference:string}[]>(this.baseUrl+'/api/v1/bookings/unmatched');
   }
@@ -74,6 +77,7 @@ export class BookingService {
       tap((res: any) => {
         if (res && res.success && Array.isArray(res.data)) {
           this.cachedBookings = res.data;
+          this.listLoaded.next(res.data);
         }
       })
     );

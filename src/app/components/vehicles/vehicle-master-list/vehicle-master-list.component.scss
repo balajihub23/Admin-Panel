@@ -134,13 +134,9 @@
   justify-content: center;
   overflow: hidden;
 
-  .emoji-icon {
-    font-size: 20px;
-  }
-
   .thumb-img {
-    width: 28px;
-    height: 28px;
+    width: 100%;
+    height: 100%;
     object-fit: contain;
   }
 }
@@ -525,3 +521,13 @@ code {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+.product-heading { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap }
+.product-heading a { font-size:13px; color:#2563eb; font-weight:600 }
+.modal-body { min-height:0; overflow-y:auto; scroll-padding:16px }
+.modal-body small { display:block; margin-top:6px; color:#64748b }
+.modal-body select { max-width:100%; text-overflow:ellipsis }
+.data-table td { vertical-align:middle; overflow-wrap:anywhere }
+.data-table td:last-child { white-space:nowrap }
+
+.header-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

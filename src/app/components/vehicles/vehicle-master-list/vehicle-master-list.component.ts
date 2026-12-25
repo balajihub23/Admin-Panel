@@ -1,6 +1,8 @@
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 import { PricingService } from '../../../shared/services/pricing.service';
 import { ProductService, Product } from '../../../shared/services/product.service';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VehicleMasterService, VehicleType, VehicleModel, VehicleSubModel } from '../../../shared/services/vehicle-master.service';
@@ -14,6 +16,7 @@ import { ToastService } from '../../../shared/services/toast.service';
   styleUrls: ['./vehicle-master-list.component.scss']
 })
 export class VehicleMasterListComponent implements OnInit {
+  private view = inject(ChangeDetectorRef);
   private masterService = inject(VehicleMasterService);
   private toastService = inject(ToastService);
 
@@ -64,7 +67,31 @@ export class VehicleMasterListComponent implements OnInit {
   private pricing = inject(PricingService);
   priced = new Set<number>();
   productName(id:number) {return this.products.find(p=>p.id===id)?.name || 'Unavailable product';}
+  importing = false;
+
+  importCatalog(): void {
+    if (this.importing || !confirm('Import 72 vehicle models and images? New products will be active with prices calculated from current rates. Existing rates will stay unchanged.')) return;
+    this.importing = true;
+    this.masterService.importCatalog().subscribe({
+      next: result => {
+        this.importing = false;
+        this.toastService.showSuccess(result.message);
+        this.refreshCatalog();
+        this.view.markForCheck();
+      },
+      error: err => {
+        this.importing = false;
+        this.toastService.showError(err.status === 409 ? err.error.message : 'Import failed. Check the catalog configuration and upload folder.');
+        this.view.markForCheck();
+      }
+    });
+  }
+
   ngOnInit(): void {
+    this.refreshCatalog();
+  }
+
+  private refreshCatalog(): void {
     this.pricing.getPricings(true).subscribe(res=>{
       this.priced = new Set((res.data || []).filter((p:any)=>p.active).map((p:any)=>p.productId));
     });
@@ -79,6 +106,7 @@ export class VehicleMasterListComponent implements OnInit {
     this.masterService.getVehicleTypes().subscribe({
       next: (res) => {
         this.vehicleTypes = res.data || [];
+        this.view.markForCheck();
         this.isLoading = false;
       },
       error: (err) => {
@@ -90,6 +118,7 @@ export class VehicleMasterListComponent implements OnInit {
     this.masterService.getModels().subscribe({
       next: (res) => {
         this.vehicleModels = res.data || [];
+        this.view.markForCheck();
       },
       error: (err) => console.error('Failed to load vehicle models', err)
     });
@@ -97,6 +126,7 @@ export class VehicleMasterListComponent implements OnInit {
     this.masterService.getSubModels().subscribe({
       next: (res) => {
         this.vehicleSubModels = res.data || [];
+        this.view.markForCheck();
       },
       error: (err) => console.error('Failed to load vehicle sub-models', err)
     });
@@ -209,8 +239,18 @@ export class VehicleMasterListComponent implements OnInit {
     this.showModal = true;
   }
 
+  limitOrder(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.value && input.valueAsNumber < 0) input.value = '0';
+  }
+
+  normalizeOrder(value: number | null): number {
+    return Math.max(0, Math.trunc(value ?? 0));
+  }
+
   saveType(): void {
-    if (this.isSaving) return;
+    this.typeForm.displayOrder = this.normalizeOrder(this.typeForm.displayOrder ?? 0);
+    if (this.isSaving || this.preparingIcon) return;
     if (!this.typeForm.name || !this.typeForm.name.trim()) {
       this.toastService.showError('Name is required');
       return;
@@ -223,28 +263,38 @@ export class VehicleMasterListComponent implements OnInit {
     this.isSaving = true;
     if (this.isEditMode && this.typeForm.id) {
       this.masterService.updateVehicleType(this.typeForm.id, this.typeForm).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.toastService.showSuccess('Vehicle type updated successfully!');
           this.closeModal();
-          this.loadAllMasters();
+          if (res.data) {
+            const saved = res.data;
+            this.vehicleTypes = [...this.vehicleTypes.filter(row => row.id !== saved.id), saved]
+              .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0));
+          }
+          this.view.markForCheck();
         },
         error: (err) => {
           this.isSaving = false;
-          this.toastService.showError(err.error?.message || 'Failed to update vehicle type');
+          this.toastService.showError(err.status === 413 ? 'Image too large. Please choose a smaller image.' : err.error?.message || 'Failed to update vehicle type');
         }
       });
     } else {
       this.masterService.createVehicleType(this.typeForm).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.toastService.showSuccess('Vehicle type created successfully!');
           this.closeModal();
-          this.loadAllMasters();
+          if (res.data) {
+            const saved = res.data;
+            this.vehicleTypes = [...this.vehicleTypes.filter(row => row.id !== saved.id), saved]
+              .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0));
+          }
+          this.view.markForCheck();
         },
         error: (err) => {
           this.isSaving = false;
-          this.toastService.showError(err.error?.message || 'Failed to create vehicle type');
+          this.toastService.showError(err.status === 413 ? 'Image too large. Please choose a smaller image.' : err.error?.message || 'Failed to create vehicle type');
         }
       });
     }
@@ -253,8 +303,9 @@ export class VehicleMasterListComponent implements OnInit {
   toggleTypeStatus(type: VehicleType): void {
     const newStatus = !type.active;
     this.masterService.changeVehicleTypeStatus(type.id!, newStatus).subscribe({
-      next: () => {
+      next: (res) => {
         type.active = newStatus;
+        this.view.markForCheck();
         this.toastService.showSuccess(`Vehicle type ${type.name} ${newStatus ? 'activated' : 'deactivated'}`);
       },
       error: (err) => this.toastService.showError(err.error?.message || 'Failed to update status')
@@ -262,11 +313,13 @@ export class VehicleMasterListComponent implements OnInit {
   }
 
   deleteType(type: VehicleType): void {
-    if (confirm(`Deactivate vehicle type '${type.name}'? Existing registrations will remain intact.`)) {
+    if (confirm(`Delete vehicle type '${type.name}'? This cannot be undone.`)) {
       this.masterService.deleteVehicleType(type.id!).subscribe({
-        next: () => {
-          this.toastService.showSuccess(`Vehicle type ${type.name} deactivated.`);
-          this.loadAllMasters();
+        next: (res) => {
+          this.toastService.showSuccess(`Vehicle type ${type.name} deleted.`);
+          this.vehicleTypes = this.vehicleTypes.filter(row => row.id !== type.id);
+          this.currentPage = Math.max(1, Math.min(this.currentPage, this.totalPages));
+          this.view.markForCheck();
         },
         error: (err) => this.toastService.showError(err.error?.message || 'Failed to delete')
       });
@@ -293,7 +346,8 @@ export class VehicleMasterListComponent implements OnInit {
   }
 
   saveModel(): void {
-    if (this.isSaving) return;
+    this.modelForm.displayOrder = this.normalizeOrder(this.modelForm.displayOrder ?? 0);
+    if (this.isSaving || this.preparingIcon) return;
     if (this.modelForm.seatCount != null && (!Number.isInteger(this.modelForm.seatCount) || this.modelForm.seatCount < 1)) {
       alert('Enter a positive whole number of seats.');
       return;
@@ -310,28 +364,38 @@ export class VehicleMasterListComponent implements OnInit {
     this.isSaving = true;
     if (this.isEditMode && this.modelForm.id) {
       this.masterService.updateModel(this.modelForm.id, this.modelForm).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.toastService.showSuccess('Vehicle model updated successfully!');
           this.closeModal();
-          this.loadAllMasters();
+          if (res.data) {
+            const saved = res.data;
+            this.vehicleModels = [...this.vehicleModels.filter(row => row.id !== saved.id), saved]
+              .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0));
+          }
+          this.view.markForCheck();
         },
         error: (err) => {
           this.isSaving = false;
-          this.toastService.showError(err.error?.message || 'Failed to update vehicle model');
+          this.toastService.showError(err.status === 413 ? 'Image too large. Please choose a smaller image.' : err.error?.message || 'Failed to update vehicle model');
         }
       });
     } else {
       this.masterService.createModel(this.modelForm).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.toastService.showSuccess('Vehicle model created successfully!');
           this.closeModal();
-          this.loadAllMasters();
+          if (res.data) {
+            const saved = res.data;
+            this.vehicleModels = [...this.vehicleModels.filter(row => row.id !== saved.id), saved]
+              .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0));
+          }
+          this.view.markForCheck();
         },
         error: (err) => {
           this.isSaving = false;
-          this.toastService.showError(err.error?.message || 'Failed to create vehicle model');
+          this.toastService.showError(err.status === 413 ? 'Image too large. Please choose a smaller image.' : err.error?.message || 'Failed to create vehicle model');
         }
       });
     }
@@ -340,8 +404,9 @@ export class VehicleMasterListComponent implements OnInit {
   toggleModelStatus(model: VehicleModel): void {
     const newStatus = !model.active;
     this.masterService.changeModelStatus(model.id!, newStatus).subscribe({
-      next: () => {
+      next: (res) => {
         model.active = newStatus;
+        this.view.markForCheck();
         this.toastService.showSuccess(`Vehicle model ${model.name} ${newStatus ? 'activated' : 'deactivated'}`);
       },
       error: (err) => this.toastService.showError(err.error?.message || 'Failed to update status')
@@ -349,11 +414,14 @@ export class VehicleMasterListComponent implements OnInit {
   }
 
   deleteModel(model: VehicleModel): void {
-    if (confirm(`Deactivate vehicle model '${model.name}'? Existing registrations will remain intact.`)) {
+    if (confirm(`Remove '${model.name}' and its variants from the catalog? Unused models are deleted. Linked models are archived to preserve registrations.`)) {
       this.masterService.deleteModel(model.id!).subscribe({
-        next: () => {
-          this.toastService.showSuccess(`Vehicle model ${model.name} deactivated.`);
-          this.loadAllMasters();
+        next: (res) => {
+          this.toastService.showSuccess(res.message || 'Vehicle model removed.');
+          this.vehicleSubModels = this.vehicleSubModels.filter(row => row.vehicleModelId !== model.id);
+          this.vehicleModels = this.vehicleModels.filter(row => row.id !== model.id);
+          this.currentPage = Math.max(1, Math.min(this.currentPage, this.totalPages));
+          this.view.markForCheck();
         },
         error: (err) => this.toastService.showError(err.error?.message || 'Failed to delete')
       });
@@ -420,7 +488,8 @@ export class VehicleMasterListComponent implements OnInit {
   }
 
   saveSubModel(): void {
-    if (this.isSaving) return;
+    this.subModelForm.displayOrder = this.normalizeOrder(this.subModelForm.displayOrder ?? 0);
+    if (this.isSaving || this.preparingIcon) return;
     if (!this.subModelForm.vehicleModelId) {
       this.toastService.showError('Vehicle Model selection is required');
       return;
@@ -433,28 +502,38 @@ export class VehicleMasterListComponent implements OnInit {
     this.isSaving = true;
     if (this.isEditMode && this.subModelForm.id) {
       this.masterService.updateSubModel(this.subModelForm.id, this.subModelForm).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.toastService.showSuccess('Vehicle sub model updated successfully!');
           this.closeModal();
-          this.loadAllMasters();
+          if (res.data) {
+            const saved = res.data;
+            this.vehicleSubModels = [...this.vehicleSubModels.filter(row => row.id !== saved.id), saved]
+              .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0));
+          }
+          this.view.markForCheck();
         },
         error: (err) => {
           this.isSaving = false;
-          this.toastService.showError(err.error?.message || 'Failed to update vehicle sub model');
+          this.toastService.showError(err.status === 413 ? 'Image too large. Please choose a smaller image.' : err.error?.message || 'Failed to update vehicle sub model');
         }
       });
     } else {
       this.masterService.createSubModel(this.subModelForm).subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.toastService.showSuccess('Vehicle sub model created successfully!');
           this.closeModal();
-          this.loadAllMasters();
+          if (res.data) {
+            const saved = res.data;
+            this.vehicleSubModels = [...this.vehicleSubModels.filter(row => row.id !== saved.id), saved]
+              .sort((left, right) => (left.displayOrder ?? 0) - (right.displayOrder ?? 0));
+          }
+          this.view.markForCheck();
         },
         error: (err) => {
           this.isSaving = false;
-          this.toastService.showError(err.error?.message || 'Failed to create vehicle sub model');
+          this.toastService.showError(err.status === 413 ? 'Image too large. Please choose a smaller image.' : err.error?.message || 'Failed to create vehicle sub model');
         }
       });
     }
@@ -463,8 +542,9 @@ export class VehicleMasterListComponent implements OnInit {
   toggleSubModelStatus(subModel: VehicleSubModel): void {
     const newStatus = !subModel.active;
     this.masterService.changeSubModelStatus(subModel.id!, newStatus).subscribe({
-      next: () => {
+      next: (res) => {
         subModel.active = newStatus;
+        this.view.markForCheck();
         this.toastService.showSuccess(`Vehicle sub model ${subModel.name} ${newStatus ? 'activated' : 'deactivated'}`);
       },
       error: (err) => this.toastService.showError(err.error?.message || 'Failed to update status')
@@ -472,11 +552,13 @@ export class VehicleMasterListComponent implements OnInit {
   }
 
   deleteSubModel(subModel: VehicleSubModel): void {
-    if (confirm(`Deactivate vehicle sub model '${subModel.name}'? Existing registrations will remain intact.`)) {
+    if (confirm(`Delete vehicle sub model '${subModel.name}'? This cannot be undone.`)) {
       this.masterService.deleteSubModel(subModel.id!).subscribe({
-        next: () => {
-          this.toastService.showSuccess(`Vehicle sub model ${subModel.name} deactivated.`);
-          this.loadAllMasters();
+        next: (res) => {
+          this.toastService.showSuccess(`Vehicle sub model ${subModel.name} deleted.`);
+          this.vehicleSubModels = this.vehicleSubModels.filter(row => row.id !== subModel.id);
+          this.currentPage = Math.max(1, Math.min(this.currentPage, this.totalPages));
+          this.view.markForCheck();
         },
         error: (err) => this.toastService.showError(err.error?.message || 'Failed to delete')
       });
@@ -484,23 +566,41 @@ export class VehicleMasterListComponent implements OnInit {
   }
 
   // --- IMAGE FILE SELECTION HANDLERS ---
-  onIconFileSelected(event: Event, targetType: 'TYPE' | 'MODEL' | 'SUB_MODEL'): void {
-    const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) return;
+  preparingIcon = false;
+  private iconRevision = 0;
 
-    const file = input.files[0];
-    const reader = new FileReader();
-    reader.onload = (e: any) => {
-      const dataUrl = e.target.result;
-      if (targetType === 'TYPE') {
-        this.typeForm.iconUrl = dataUrl;
-      } else if (targetType === 'MODEL') {
-        this.modelForm.iconUrl = dataUrl;
-      } else if (targetType === 'SUB_MODEL') {
-        this.subModelForm.iconUrl = dataUrl;
-      }
-    };
-    reader.readAsDataURL(file);
+  async onIconFileSelected(event: Event, targetType: 'TYPE' | 'MODEL' | 'SUB_MODEL'): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.isSaving) return;
+    const revision = ++this.iconRevision;
+    const form = targetType === 'TYPE' ? this.typeForm : targetType === 'MODEL' ? this.modelForm : this.subModelForm;
+    this.preparingIcon = true;
+    try {
+      const icon = await this.prepareIcon(file);
+      if (revision === this.iconRevision) form.iconUrl = icon;
+    } catch {
+      if (revision === this.iconRevision) this.toastService.showError('Upload failed. Check your connection and choose a JPEG, PNG or WebP up to 15 MB.');
+    } finally {
+      if (revision === this.iconRevision) this.preparingIcon = false;
+    }
+  }
+
+  private readonly placeholder = 'vehicle-placeholder.svg';
+
+  iconSource(value?: string | null): string {
+    const path = value?.trim();
+    if (!path || /^\p{Extended_Pictographic}/u.test(path)) return this.placeholder;
+    return path.startsWith('/uploads/') ? environment.serverApi + path : path;
+  }
+
+  private async prepareIcon(file: File): Promise<string> {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 15 * 1024 * 1024)
+      throw new Error('Choose a JPEG, PNG or WebP up to 15 MB.');
+    const response = await firstValueFrom(this.masterService.uploadIcon(file));
+    if (!response.success || !response.data?.startsWith('/uploads/')) throw new Error('Invalid upload response');
+    return response.data;
   }
 
   getFileName(iconUrl?: string): string {
@@ -516,22 +616,30 @@ export class VehicleMasterListComponent implements OnInit {
 
   onImgError(event: Event): void {
     const target = event.target as HTMLImageElement;
-    target.style.display = 'none';
+    if (target.getAttribute('src') !== this.placeholder) target.src = this.placeholder;
   }
 
   removeTypeIcon(): void {
+    this.iconRevision++;
+    this.preparingIcon = false;
     this.typeForm.iconUrl = '';
   }
 
   removeModelIcon(): void {
+    this.iconRevision++;
+    this.preparingIcon = false;
     this.modelForm.iconUrl = '';
   }
 
   removeSubModelIcon(): void {
+    this.iconRevision++;
+    this.preparingIcon = false;
     this.subModelForm.iconUrl = '';
   }
 
   closeModal(): void {
+    this.iconRevision++;
+    this.preparingIcon = false;
     this.isSaving = false;
     this.showModal = false;
   }

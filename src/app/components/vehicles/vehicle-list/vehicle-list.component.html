@@ -85,7 +85,7 @@
             </td>
             <td>
               <div class="driver-cell">
-                <span class="driver-name">{{ vehicle.driverName || 'Driver Partner' }}</span>
+                <span class="driver-name">{{ vehicle.driverName || 'Unavailable' }}</span>
                 <span class="driver-phone" *ngIf="vehicle.driverPhone">📞 {{ vehicle.driverPhone }}</span>
               </div>
             </td>
@@ -118,10 +118,10 @@
                 <button type="button" class="btn-icon view-btn" (click)="openVehicleDetails(vehicle)" title="View Specs & Verification Details">
                   👁️ Inspect
                 </button>
-                <button type="button" class="btn-icon approve-btn" *ngIf="!isApproved(vehicle.status)" (click)="approveVehicle(vehicle, $event)" title="Approve Vehicle">
+                <button type="button" class="btn-icon approve-btn" *ngIf="vehicle.status !== 'DRAFT' && !isApproved(vehicle.status)" (click)="approveVehicle(vehicle, $event)" title="Approve Vehicle">
                   ✓ Approve
                 </button>
-                <button type="button" class="btn-icon reject-btn" *ngIf="!isRejected(vehicle.status)" (click)="openRejectModal(vehicle, $event)" title="Reject Vehicle">
+                <button type="button" class="btn-icon reject-btn" *ngIf="vehicle.status !== 'DRAFT' && !isRejected(vehicle.status)" (click)="openRejectModal(vehicle, $event)" title="Reject Vehicle">
                   ✕ Reject
                 </button>
               </div>
@@ -185,8 +185,8 @@
             <span class="submitted-date">Submitted on: {{ selectedVehicle.submittedOn || 'Recent' }}</span>
           </div>
           <div class="banner-actions">
-            <button type="button" class="btn-approve" *ngIf="!isApproved(selectedVehicle.status)" (click)="approveVehicle(selectedVehicle)">Approve Vehicle</button>
-            <button type="button" class="btn-reject" *ngIf="!isRejected(selectedVehicle.status)" (click)="openRejectModal(selectedVehicle)">Reject Vehicle</button>
+            <button type="button" class="btn-approve" *ngIf="selectedVehicle.status !== 'DRAFT' && !isApproved(selectedVehicle.status)" (click)="approveVehicle(selectedVehicle)">Approve Vehicle</button>
+            <button type="button" class="btn-reject" *ngIf="selectedVehicle.status !== 'DRAFT' && !isRejected(selectedVehicle.status)" (click)="openRejectModal(selectedVehicle)">Reject Vehicle</button>
           </div>
         </div>
 
@@ -252,7 +252,7 @@
           <div class="grid-2">
             <div class="spec-item">
               <label>Driver / Owner Name</label>
-              <div class="spec-value">{{ selectedVehicle.driverName || 'Driver Partner' }}</div>
+              <div class="spec-value">{{ selectedVehicle.driverName || 'Unavailable' }}</div>
             </div>
             <div class="spec-item">
               <label>Phone Number</label>

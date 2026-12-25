@@ -132,7 +132,7 @@
               </div>
             </td>
           </tr>
-          <tr *ngIf="filteredPartners().length === 0">
+          <tr *ngIf="!isLoading && filteredPartners().length === 0">
             <td colspan="7" class="empty-state">No matching partner records found.</td>
           </tr>
         </tbody>
@@ -215,10 +215,12 @@
 
     <!-- Verification Applications Cards List -->
     <div class="queue-list">
+      <div class="empty-card" *ngIf="queueLoading" role="status">Loading applications…</div>
+      <div class="empty-card" *ngIf="queueError" role="alert">Could not load applications. <button class="btn-sm btn-outline" (click)="loadVerificationQueue()">Retry</button></div>
       <div class="queue-card" *ngFor="let item of verificationQueue">
         <div class="card-header">
           <div class="partner-meta">
-            <div class="avatar-circle">{{ item.fullName.charAt(0) }}</div>
+            <div class="avatar-circle">{{ (item.fullName || '—').charAt(0) }}</div>
             <div>
               <h3 class="partner-name">{{ item.fullName }}</h3>
               <span class="partner-code">{{ item.partnerType === 'CONTRACTOR' ? 'CON' : 'DRV' }}-00{{ item.id }}</span>
@@ -255,7 +257,7 @@
             </div>
             <div>
               <span class="label">Experience</span>
-              <span class="val">{{ item.experience || '3 years' }}</span>
+              <span class="val">{{ item.experience || '—' }}</span>
             </div>
           </div>
 
@@ -312,7 +314,7 @@
         </div>
       </div>
 
-      <div class="empty-card" *ngIf="verificationQueue.length === 0">
+      <div class="empty-card" *ngIf="!queueLoading && !queueError && verificationQueue.length === 0">
         <p>No partner applications match the selected queue filter.</p>
       </div>
     </div>

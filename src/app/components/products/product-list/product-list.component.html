@@ -79,9 +79,9 @@
             <td class="col-img">
               <div class="product-img-box">
                 <img
-                  *ngIf="getPrimaryImage(p)"
-                  [src]="getPrimaryImage(p)"
-                  (error)="handleImageError(p)"
+                  *ngIf="getPrimaryImage(p) as primary"
+                  [src]="primary"
+                  (error)="handleImageError(primary)"
                   class="product-thumb"
                   alt="{{ p.name }}"
                 />
@@ -243,7 +243,8 @@
         <!-- Live Thumbnails Gallery -->
         <div class="image-gallery" *ngIf="productImages.length > 0">
           <div *ngFor="let img of productImages; let i = index" class="gallery-item">
-            <img [src]="img" alt="Uploaded Thumbnail" />
+            <img *ngIf="!failedImages.has(img)" [src]="img" (error)="handleImageError(img)" alt="Uploaded Thumbnail" />
+            <span *ngIf="failedImages.has(img)">Image unavailable</span>
             <button type="button" (click)="removeImage(i)" class="remove-img-btn" title="Remove">&times;</button>
           </div>
         </div>
